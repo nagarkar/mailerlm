@@ -1733,6 +1733,10 @@ def sends_status(send_id: int) -> Board:
 
 
 def sends_list(campaign: str | None = None) -> Board:
+    """Return sends for the optional campaign filter, with a local running flag on each.
+
+    The result includes a suggested command to poll delivery status.
+    """
     with _transaction() as connection:
         found = sending.list_sends(connection, campaign)
     return {
