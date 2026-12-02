@@ -404,7 +404,7 @@ def build_parser() -> clikit.Parser:
         "mailerlm sends start october-update --list friends --fingerprint 1a2b3c4d5e6f7a8b",
     )
     resume = send_verbs.add_parser("resume", help="finish an interrupted send")
-    resume.add_argument("send", type=int)
+    resume.add_argument("send_id", metavar="send", type=int)
     resume.set_defaults(api="sends_resume")
     clikit.describe(
         resume,

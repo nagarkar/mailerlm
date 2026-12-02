@@ -1,12 +1,13 @@
 """sending: plan, test send, real send, caps, fingerprint, resume, idempotency, polling, the Resend adapter."""
 
 import io
+import json
 from types import SimpleNamespace
 
 import pytest
 from PIL import Image
 
-from mailerlm import api
+from mailerlm import api, cli
 from mailerlm.delivery import resend, sending
 from mailerlm.delivery.sender import FakeSender, OutgoingMessage, SenderError
 from mailerlm.errors import MailerlmError
@@ -108,6 +109,22 @@ def test_an_interrupted_send_resumes_without_mailing_anyone_twice(world, monkeyp
     api.sends_resume(send_id)
     assert [m.to for m in world.sent] == ["grace@example.com"]
     assert api.sends_status(send_id)["send"]["status"] == "done"
+
+
+def test_the_cli_resumes_a_paused_send_without_duplicates(world, monkeypatch, capsys):
+    with monkeypatch.context() as paused:
+        paused.setattr(api, "_execute", lambda *args: {})
+        send_id = api.sends_start("c", api.sends_plan("c")["fingerprint"])["send"]
+    assert world.sent == []
+
+    assert cli.main(["sends", "resume", str(send_id), "--json"]) == 0
+    board = json.loads(capsys.readouterr().out)
+    assert board["send"] == send_id and board["counts"] == {"sent": 2}
+    assert sorted(m.to for m in world.sent) == ["ada@example.com", "grace@example.com"]
+    assert api.sends_status(send_id)["send"]["status"] == "done"
+
+    assert cli.main(["sends", "resume", str(send_id)]) == 0
+    assert len(world.sent) == 2
 
 
 def test_the_sender_is_hidden_behind_the_key_check(monkeypatch):
