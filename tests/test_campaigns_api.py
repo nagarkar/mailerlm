@@ -1,6 +1,7 @@
 """campaigns, templates, settings and images through the typed API on a throwaway workspace."""
 
 import io
+import re
 
 import pytest
 from PIL import Image
@@ -102,6 +103,35 @@ def test_images_are_uploaded_to_the_campaign_and_appear_inline(workspace):
     assert api.campaigns_image_data("u", "bar.png")[1] == "image/png"
     api.campaigns_image_remove("u", "bar.png")
     assert api.campaigns_get("u")["campaign"]["images"] == []
+
+
+@pytest.mark.parametrize("preview_kind", ["campaign", "draft"])
+def test_preview_inlines_ten_images_without_corrupting_the_last_address(workspace, preview_kind):
+    api.lists_add("book-interest")
+    api.campaigns_create("u", "update")
+    names = [f"picture{i}.png" for i in range(1, 11)]
+    data = png()
+    for name in names:
+        api.campaigns_image_add("u", name, data)
+    api.campaigns_save(
+        "u",
+        {
+            "body": "\n\n".join(f"![red bar]({name})" for name in names),
+            "variables": {"book_title": "T"},
+        },
+    )
+    if preview_kind == "draft":
+        api.contacts_add(
+            email="ada@example.com", list_name="book-interest", confirm_reason="known personally"
+        )
+        contact = api.drafts_make("u")["added"][0]["contact"]
+        board = api.drafts_preview("u", contact)
+    else:
+        board = api.campaigns_preview("u", write_files=False)
+    sources = re.findall(r'src="([^"]+)"', board["html"])
+    assert len(sources) == 10
+    assert sources[0].startswith("data:image/png;base64,")
+    assert sources == [sources[0]] * 10
 
 
 def test_a_bad_image_or_name_is_rejected(workspace):
