@@ -324,6 +324,22 @@ def test_every_check_leaves_a_run_row_and_a_failure_is_recorded(world):
     assert last["last_check"]["ok"] is False and last["last_good_check"] is not None
 
 
+def test_classifier_failure_exits_one_and_a_successful_retry_exits_zero(world, capsys):
+    from mailerlm import cli
+
+    messages = [reply("1", "ada@example.com", "please stop")]
+    use(world, messages, fail=True)
+    assert cli.main(["replies", "check"]) == 1
+    capsys.readouterr()
+    assert api.replies_list()["last_check"]["ok"] is False
+    assert api.replies_list()["replies"] == []
+
+    use(world, messages, {"please stop": ("unsubscribe", 0.99)})
+    assert cli.main(["replies", "check"]) == 0
+    assert api.replies_list()["last_check"]["ok"] is True
+    assert statuses()["ada@example.com"] == "unsubscribed"
+
+
 def test_a_missing_key_is_a_skip_for_a_scheduled_run_not_a_failure(world, capsys):
     from mailerlm import cli
 
