@@ -2252,7 +2252,7 @@ def replies_check() -> Board:
         board,
         None if board["errors"] == 0 else "some replies could not be read",
     )
-    return board
+    return {**board, "ok": board["errors"] == 0}
 
 
 def _replies_check() -> Board:
