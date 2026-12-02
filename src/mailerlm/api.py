@@ -1459,7 +1459,14 @@ def _prepare(connection: sqlite3.Connection, name: str, lists: list[str] | None 
                 "senders": senders,
                 "kind": campaign["kind"],
                 "recipients": [
-                    [r.email, r.list_name, r.test_prefix, r.show_footer] for r in reach.recipients
+                    [
+                        r.email,
+                        r.list_name,
+                        r.test_prefix,
+                        r.show_footer,
+                        *repository.greeting_names(connection, r.contact_id),
+                    ]
+                    for r in reach.recipients
                 ],
                 "images": [hashlib.sha256(i.data).hexdigest() for i in email.images],
             },
