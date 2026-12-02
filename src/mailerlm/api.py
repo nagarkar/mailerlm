@@ -1246,7 +1246,7 @@ def campaigns_preview(
         page = email.html
         for image in email.images:
             uri = f"data:{image.mime};base64,{base64.b64encode(image.data).decode()}"
-            page = page.replace(f"cid:{image.content_id}", uri)
+            page = page.replace(f'"cid:{image.content_id}"', f'"{uri}"')
         board: Board = {
             "campaign": name,
             "as_reached_through": campaign["look"]["list"] or "no list",
@@ -2015,7 +2015,7 @@ def drafts_preview(
         page = email.html
         for image in email.images:
             uri = f"data:{image.mime};base64,{base64.b64encode(image.data).decode()}"
-            page = page.replace(f"cid:{image.content_id}", uri)
+            page = page.replace(f'"cid:{image.content_id}"', f'"{uri}"')
         return {"subject": email.subject, "html": page, "warnings": list(email.warnings)}
 
     return _guard(work)
