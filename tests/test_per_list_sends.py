@@ -162,6 +162,20 @@ def test_the_owner_picks_the_lists_at_send_time(world):
     assert sorted(api.campaigns_get("c")["campaign"]["lists"]) == ["book", "friends"]
 
 
+def test_an_explicit_empty_list_selection_reaches_nobody(world):
+    assert api.sends_plan("c")["recipients"] == 3
+
+    plan = api.sends_plan("c", lists=[])
+    assert plan["lists"] == []
+    assert plan["recipients"] == 0
+    assert plan["by_list"] == []
+    assert plan["can_send"] is False
+    assert "the campaign names no list" in plan["blockers"]
+    with pytest.raises(MailerlmError, match="cannot send"):
+        api.sends_start("c", plan["fingerprint"], lists=[])
+    assert world.sent == []
+
+
 def test_a_plan_cannot_be_started_with_other_lists(world):
     plan = api.sends_plan("c", lists=["book"])
     with pytest.raises(MailerlmError, match="changed"):
