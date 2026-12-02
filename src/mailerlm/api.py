@@ -1368,7 +1368,7 @@ def _prepare(connection: sqlite3.Connection, name: str, lists: list[str] | None 
     one letter per person in the look of the list they are reached through, and a fingerprint of
     the lists, the letters and the audience."""
     campaign = campaigns_repository.campaign_get(connection, name)
-    chosen = tuple(dict.fromkeys(lists)) if lists else tuple(campaign["lists"])
+    chosen = tuple(dict.fromkeys(lists)) if lists is not None else tuple(campaign["lists"])
     reach = audience.per_list(connection, chosen, tuple(campaign["tags"]), campaign["kind"])
     # Once per person: whoever a live send of this campaign already reached (the whole-list send or
     # a draft send) is left out, so each path sees the other's sends.
