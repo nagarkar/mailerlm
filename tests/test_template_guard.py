@@ -46,6 +46,21 @@ def test_an_ordinary_comment_is_inert_but_a_conditional_comment_is_scanned():
     )
 
 
+@pytest.mark.parametrize("opening, closing", [("{#", "#}"), ("<!--", "-->")])
+@pytest.mark.parametrize("value", ["body_html | safe", "unsubscribe_line", "postal_address"])
+def test_a_commented_html_placeholder_does_not_satisfy_the_guard(opening, closing, value):
+    placeholder = "{{ " + value + " }}"
+    html = HTML.replace(placeholder, opening + placeholder + closing)
+    assert any("required placeholder" in p for p in problems(html=html))
+
+
+@pytest.mark.parametrize("value", ["body_text", "unsubscribe_line", "postal_address"])
+def test_a_commented_text_placeholder_does_not_satisfy_the_guard(value):
+    placeholder = "{{ " + value + " }}"
+    text = TEXT.replace(placeholder, "{#" + placeholder + "#}")
+    assert any("required placeholder" in p for p in problems(text=text))
+
+
 def test_every_required_placeholder_must_survive():
     for needle in ("{{ body_html | safe }}", "{{ unsubscribe_line }}", "{{ postal_address }}"):
         assert any("required placeholder" in p for p in problems(html=HTML.replace(needle, "")))

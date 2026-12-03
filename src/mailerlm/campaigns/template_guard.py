@@ -63,8 +63,11 @@ def check(html: str, text: str) -> list[str]:
             continue
         if len(body) > MAX_CHARACTERS:
             problems.append(f"the {label} frame is over {MAX_CHARACTERS} characters")
+        required_body = re.sub(r"\{#.*?#\}", "", body, flags=re.S)
+        if label == "HTML":
+            required_body = _COMMENT.sub("", required_body)
         for pattern in required:
-            if not re.search(pattern, body):
+            if not re.search(pattern, required_body):
                 problems.append(
                     f"the {label} frame lost a required placeholder ({pattern.replace(chr(92), '')})"
                 )
