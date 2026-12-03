@@ -94,7 +94,10 @@ def _text_of(tokens: list[Token]) -> str:
                 elif child.type == "image":
                     buffer += f"[{child.content}]" if child.content else "[image]"
         elif kind in ("ordered_list_open", "bullet_list_open"):
-            list_stack.append([kind == "ordered_list_open", 0])
+            start = token.attrGet("start")
+            list_stack.append(
+                [kind == "ordered_list_open", int(start) - 1 if start is not None else 0]
+            )
         elif kind in ("ordered_list_close", "bullet_list_close"):
             list_stack.pop()
             lines.append("")

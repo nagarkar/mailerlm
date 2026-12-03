@@ -85,6 +85,16 @@ def test_the_email_has_a_table_an_inline_image_a_footer_and_no_raw_html():
     assert result.unsubscribe_mailto == "mailto:ann+book@example.com?subject=unsubscribe"
 
 
+@pytest.mark.parametrize("start", [0, 4, 12])
+def test_plain_text_keeps_the_ordered_lists_start_number(start):
+    result = email(
+        f"{start}. First item\n{start + 1}. Second item\n",
+        frame_text="{{ body_text }}",
+    )
+    assert f'start="{start}"' in result.html
+    assert result.text.splitlines() == [f"{start}. First item", f"{start + 1}. Second item"]
+
+
 def test_missing_postal_address_and_empty_values_warn():
     result = email(postal_address="", variables={"book_title": ""})
     assert any("postal address" in w for w in result.warnings)
