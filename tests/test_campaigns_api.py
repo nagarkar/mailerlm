@@ -154,6 +154,32 @@ def test_duplicate_and_delete(workspace):
         api.campaigns_get("a")
 
 
+@pytest.mark.parametrize("new_name", [" copy", "copy ", " copy "])
+def test_duplicate_trims_the_name_and_keeps_the_template_and_images(new_name):
+    from pathlib import Path
+
+    from mailerlm import store
+
+    connection = store.initialize(Path(":memory:"))
+    try:
+        repository.ensure_default_template(connection)
+        repository.template_duplicate(connection, "Plain letter", "Custom")
+        repository.campaign_create(connection, "original", {"subject": "News", "body": "Hello."})
+        repository.campaign_save(connection, "original", {"template": "Custom"})
+        data = png()
+        repository.image_add(connection, "original", "bar.png", data)
+
+        repository.campaign_duplicate(connection, "original", new_name)
+
+        copy = repository.campaign_get(connection, "copy")
+        original = repository.campaign_get(connection, "original")
+        for field in ("subject", "body", "template", "images"):
+            assert copy[field] == original[field]
+        assert repository.image_bytes(connection, "copy", "bar.png") == data
+    finally:
+        connection.close()
+
+
 def test_templates_are_editable_duplicable_and_the_built_in_resets(workspace):
     name = "Plain letter"
     template = api.templates_get(name)["template"]
