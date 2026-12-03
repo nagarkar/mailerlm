@@ -62,6 +62,29 @@ def test_an_animated_gif_that_fits_is_kept():
     assert images.prepare(data, 50 * 1024).mime == "image/gif"
 
 
+@pytest.mark.parametrize("width", [1200, 1600, 2400])
+def test_a_one_pixel_high_separator_keeps_a_positive_height(width):
+    source = encode(Image.new("RGB", (width, 1), "navy"), "PNG")
+
+    prepared = images.prepare(source, 100 * 1024)
+
+    assert prepared.display_width == 600
+    assert prepared.display_height == 1
+    with Image.open(io.BytesIO(prepared.data)) as result:
+        assert result.height == 1
+        assert result.width <= images.MAX_FILE_WIDTH
+
+
+def test_a_thin_animated_gif_keeps_a_positive_display_height():
+    frames = [Image.new("RGB", (1600, 1), color).convert("P") for color in ("red", "blue")]
+    source = encode(frames[0], "GIF", save_all=True, append_images=frames[1:], duration=100, loop=0)
+
+    prepared = images.prepare(source, 100 * 1024)
+
+    assert prepared.mime == "image/gif"
+    assert prepared.display_height == 1
+
+
 def test_a_file_that_is_not_an_image_is_an_error_without_the_content():
     with pytest.raises(images.ImageTooLarge, match="not an image"):
         images.prepare(b"hello", 1000)
