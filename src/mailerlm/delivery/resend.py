@@ -13,6 +13,7 @@ import os
 import sys
 import time
 from collections.abc import Callable
+from email.utils import formataddr
 from typing import Any
 
 from mailerlm.delivery.sender import DeliveryEvent, OutgoingMessage, SenderError
@@ -74,7 +75,7 @@ class ResendSender:
 
     def _body(self, message: OutgoingMessage) -> dict[str, Any]:
         body: dict[str, Any] = {
-            "from": f"{message.sender_name} <{message.sender_address}>",
+            "from": formataddr((message.sender_name, message.sender_address)),
             "to": [message.to],
             "subject": message.subject,
             "html": message.html,

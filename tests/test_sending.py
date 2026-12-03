@@ -2,6 +2,7 @@
 
 import io
 import json
+from email.utils import getaddresses
 from types import SimpleNamespace
 
 import pytest
@@ -191,6 +192,22 @@ def test_resend_posts_the_message_with_an_idempotency_key():
         kwargs["json"]["headers"]["List-Unsubscribe"]
         == "<mailto:ann+b@example.com?subject=unsubscribe>"
     )
+
+
+@pytest.mark.parametrize("sender_name", ["Doe, Ann", "Ann <Author>", 'Ann "Author"'])
+def test_resend_preserves_punctuation_in_the_sender_name(world, monkeypatch, sender_name):
+    addresses = []
+
+    def post(url, **kwargs):
+        addresses.append(kwargs["json"]["from"])
+        return response(200, {"id": "re_1"})
+
+    monkeypatch.setattr(api, "sender_for_tests", resend.ResendSender(post=post, get=None))
+    api.settings_save(sender_name, "ann@mail.example.com", "ann+b@example.com", "1 Main St")
+
+    assert api.sends_test("c")["counts"] == {"sent": 1}
+    assert len(addresses) == 1
+    assert getaddresses(addresses) == [(sender_name, "ann@mail.example.com")]
 
 
 def test_resend_retries_only_a_429_and_says_so(capsys):
