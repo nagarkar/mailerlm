@@ -120,6 +120,23 @@ def test_a_real_send_greets_each_person_by_their_preferred_name(world):
     assert "Hi Ada," in letters["ada@example.com"]
 
 
+@pytest.mark.parametrize(
+    "change", [{"name": "Augusta Ada Lovelace"}, {"preferred_name": "Countess"}]
+)
+def test_changing_a_readers_greeting_invalidates_the_send_plan(world, change):
+    api.campaigns_create("c", "confirmation")
+    api.campaigns_save("c", {"lists": ["book-interest"], "variables": {"book_title": "The Book"}})
+    api.contacts_add(email="ada@example.com", name="Ada Lovelace", list_name="book-interest")
+    reviewed = api.sends_plan("c")
+
+    api.contacts_edit("ada@example.com", **change)
+
+    assert api.sends_plan("c")["fingerprint"] != reviewed["fingerprint"]
+    with pytest.raises(MailerlmError, match="changed since you reviewed"):
+        api.sends_start("c", reviewed["fingerprint"])
+    assert world.sent == []
+
+
 def test_the_preview_fills_both_names(world):
     api.campaigns_create("u", "update")
     api.campaigns_save(
