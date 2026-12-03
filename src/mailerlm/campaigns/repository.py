@@ -371,6 +371,7 @@ def campaign_duplicate(
     connection: sqlite3.Connection, name: str, new_name: str, now: Clock = datetime.now
 ) -> None:
     source = campaign_get(connection, name)
+    new_name = _name(new_name, "a campaign name")
     fields = {k: source[k] for k in CAMPAIGN_FIELDS if k not in ("kind",)} | {
         "kind": source["kind"]
     }
