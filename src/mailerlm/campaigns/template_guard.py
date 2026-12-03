@@ -45,7 +45,7 @@ FORBIDDEN_HTML = (
     (r"url\(\s*['\"]?\s*(https?:)?//", "a remote stylesheet resource"),
     (r"<\s*img\b[^>]*\bsrc\s*=\s*['\"]?\s*(https?:)?//", "a remote image or tracking pixel"),
     (r"\bsrc\s*=\s*['\"]?\s*(https?:)?//", "a remote source"),
-    (r"<\s*img\b[^>]*\bwidth\s*=\s*['\"]?[01]['\"]?", "a one-pixel image"),
+    (r"<\s*img\b[^>]*\bwidth\s*=\s*['\"]?0*[01](?!\d)['\"]?", "a one-pixel image"),
 )
 _EXPRESSION = re.compile(r"\{\{(.*?)\}\}", re.S)
 _STATEMENT = re.compile(r"\{%-?\s*(.*?)\s*-?%\}", re.S)
