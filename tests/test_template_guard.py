@@ -39,6 +39,19 @@ def test_forbidden_html_is_rejected(mutation):
     assert problems(html=mutation(HTML)), "should have been rejected"
 
 
+@pytest.mark.parametrize("width", ["10", "100", "150"])
+@pytest.mark.parametrize("quote", ["", "'", '"'])
+def test_an_inline_picture_wider_than_one_pixel_passes(width, quote):
+    picture = f'<img src="cid:image1" width={quote}{width}{quote} height="50">'
+    assert problems(html=HTML + picture) == []
+
+
+@pytest.mark.parametrize("width", ["0", "1", "01"])
+def test_a_zero_or_one_pixel_picture_still_fails(width):
+    picture = f'<img src="cid:image1" width="{width}" height="50">'
+    assert any("one-pixel image" in p for p in problems(html=HTML + picture))
+
+
 def test_an_ordinary_comment_is_inert_but_a_conditional_comment_is_scanned():
     assert problems(html=HTML.replace("<body", "<!-- <script>x</script> -->\n<body", 1)) == []
     assert problems(
