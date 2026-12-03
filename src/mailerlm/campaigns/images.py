@@ -83,19 +83,19 @@ def prepare(source: bytes, budget_bytes: int) -> PreparedImage:
             "image/gif",
             "gif",
             min(image.width, DISPLAY_WIDTH),
-            round(image.height * min(image.width, DISPLAY_WIDTH) / image.width),
+            max(1, round(image.height * min(image.width, DISPLAY_WIDTH) / image.width)),
             digest,
         )
     image = ImageOps.exif_transpose(image)
     if image.width > MAX_FILE_WIDTH:
         image = image.resize(
-            (MAX_FILE_WIDTH, round(image.height * MAX_FILE_WIDTH / image.width)),
+            (MAX_FILE_WIDTH, max(1, round(image.height * MAX_FILE_WIDTH / image.width))),
             Image.Resampling.LANCZOS,
         )
     display_width = (
         min(image.width, DISPLAY_WIDTH) if image.width <= DISPLAY_WIDTH else DISPLAY_WIDTH
     )
-    display_height = round(image.height * display_width / image.width)
+    display_height = max(1, round(image.height * display_width / image.width))
     photo = _is_photo(image)
     data = _encode_jpeg(image, budget_bytes) if photo else _encode_png(image, budget_bytes)
     width = image.width
