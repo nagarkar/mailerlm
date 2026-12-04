@@ -284,7 +284,7 @@ def render(
                 if not child.content.strip():
                     warnings.append(f"image '{name}' has no alt text")
                 sources.append((child, name))
-    per_image_budget = image_budget_bytes // max(len(sources), 1)
+    per_image_budget = image_budget_bytes // max(len({name for _, name in sources}), 1)
     seen: dict[str, tuple[str, images.PreparedImage]] = {}
     inline_images: list[InlineImage] = []
     for child, name in sources:

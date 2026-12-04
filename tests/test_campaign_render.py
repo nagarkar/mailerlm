@@ -122,6 +122,27 @@ def test_missing_alt_text_warns():
     assert any("alt text" in w for w in email("![](cover.png)").warnings)
 
 
+def test_reusing_an_animated_image_does_not_reduce_its_attachment_budget():
+    frames = [Image.new("RGB", (50, 50), color).convert("P") for color in ("red", "blue")]
+    buffer = io.BytesIO()
+    frames[0].save(buffer, "GIF", save_all=True, append_images=frames[1:], duration=100, loop=0)
+    source = buffer.getvalue()
+    arguments = {
+        "resolve_image": lambda name: source if name == "motion.gif" else None,
+        "image_budget_bytes": len(source),
+    }
+    single = email("![animation](motion.gif)", **arguments)
+    assert single.images[0].mime == "image/gif"
+    assert single.images[0].data == source
+
+    repeated = email("![animation](motion.gif)\n\n![again](motion.gif)", **arguments)
+
+    assert len(repeated.images) == 1
+    assert repeated.images == single.images
+    assert repeated.html.count('src="cid:image1"') == 2
+    assert sum(len(image.data) for image in repeated.images) <= len(source)
+
+
 def test_a_template_must_keep_the_place_for_the_letter():
     import sqlite3
 
