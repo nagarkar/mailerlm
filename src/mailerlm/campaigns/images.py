@@ -53,6 +53,8 @@ def _encode_jpeg(image: Image.Image, budget: int) -> bytes | None:
 
 
 def _encode_png(image: Image.Image, budget: int) -> bytes | None:
+    if image.mode == "CMYK":
+        image = image.convert("RGB")
     for colors in (None, 128, 64, 32):
         candidate = image
         if colors:

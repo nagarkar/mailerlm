@@ -44,6 +44,23 @@ def test_line_art_stays_png():
     assert prepared.mime == "image/png" and prepared.display_width == 400
 
 
+def test_a_cmyk_jpeg_with_few_colors_can_be_prepared_as_png():
+    source = encode(Image.new("CMYK", (400, 200), (255, 0, 0, 0)), "JPEG")
+    with Image.open(io.BytesIO(source)) as original:
+        assert original.mode == "CMYK"
+        expected = original.convert("RGB").tobytes()
+
+    prepared = images.prepare(source, 50 * 1024)
+
+    assert prepared.mime == "image/png"
+    assert len(prepared.data) <= 50 * 1024
+    assert (prepared.display_width, prepared.display_height) == (400, 200)
+    with Image.open(io.BytesIO(prepared.data)) as result:
+        assert result.format == "PNG"
+        assert result.size == (400, 200)
+        assert result.convert("RGB").tobytes() == expected
+
+
 def test_transparency_keeps_png():
     prepared = images.prepare(
         encode(Image.new("RGBA", (100, 100), (255, 0, 0, 80)), "PNG"), 50 * 1024
