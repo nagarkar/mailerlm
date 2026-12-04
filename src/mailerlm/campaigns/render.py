@@ -22,7 +22,7 @@ from jinja2.sandbox import SandboxedEnvironment
 from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
-from mailerlm.campaigns import images
+from mailerlm.campaigns import audience, images
 
 STYLES = {
     "p": "margin:0 0 16px;line-height:1.55;",
@@ -243,6 +243,7 @@ def render(
     first_name: str = "there",
     show_footer: bool = True,
     preferred_name: str | None = None,
+    test_prefix: bool = False,
 ) -> RenderedEmail:
     """Everything is passed in; nothing is read from disk. `resolve_image(name)` returns the bytes of
     the campaign's image of that name, or None. A blank `preferred_name` means `first_name`."""
@@ -265,6 +266,8 @@ def render(
         raise RenderError(
             f"the subject, preview or body uses an unknown value or bad syntax ({error})"
         ) from error
+    if test_prefix:
+        subject = audience.test_subject(subject)
     markdown = _markdown()
     tokens = markdown.parse(body)
     sources: list[tuple[Token, str]] = []
