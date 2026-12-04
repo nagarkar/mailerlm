@@ -1167,7 +1167,8 @@ def _render(
     subject = campaign["subject"]
     try:
         email = render.render(
-            subject=audience.test_subject(subject) if prefix else subject,
+            subject=subject,
+            test_prefix=prefix,
             body=campaign["body"],
             preview_text=campaign["preview_text"],
             frame_html=frame["html"],

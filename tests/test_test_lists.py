@@ -74,6 +74,38 @@ def test_a_send_to_a_test_list_carries_the_prefix_and_the_stored_subject_stays(w
     assert api.campaigns_get("c")["campaign"]["subject"] == "News on {{ book_title }}"
 
 
+@pytest.mark.parametrize(
+    ("subject", "value", "expected"),
+    [
+        ("{{ book_title }}", "Testing: News", "Testing: News"),
+        ("{{ book_title }}", "testing: News", "testing: News"),
+        ("{{- book_title }}", "News", "Testing: News"),
+    ],
+)
+def test_the_test_prefix_is_applied_after_subject_variables_are_filled(
+    world, subject, value, expected
+):
+    api.campaigns_save(
+        "c", {"lists": ["Testing"], "subject": subject, "variables": {"book_title": value}}
+    )
+    preview = api.campaigns_preview(
+        "c",
+        write_files=False,
+        draft={
+            "frame_html": "<h1>{{ subject }}</h1>{{ body_html | safe }}",
+            "frame_text": "{{ subject }}\n{{ body_text }}",
+        },
+    )
+    assert preview["subject"] == expected
+    assert f"<h1>{expected}</h1>" in preview["html"]
+    assert preview["text"].splitlines()[0] == expected
+    plan = api.sends_plan("c")
+    assert plan["subject"] == expected
+    api.sends_start("c", plan["fingerprint"])
+    assert [message.subject for message in world.sent] == [expected]
+    assert api.campaigns_get("c")["campaign"]["subject"] == subject
+
+
 def test_a_test_send_of_a_test_list_campaign_carries_the_prefix_too(world):
     api.campaigns_save("c", {"lists": ["Testing"]})
     api.sends_test("c")
