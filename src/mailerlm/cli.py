@@ -65,43 +65,7 @@ def _list_and_tags(parser) -> None:
     )
 
 
-def build_parser() -> clikit.Parser:
-    parser = clikit.Parser(prog="mailerlm")
-    sub = parser.add_subparsers(dest="command")
-
-    setup = sub.add_parser(
-        "setup", help="record the workspace pointer, create the workspace and database"
-    )
-    setup.add_argument(
-        "--dry-run", action="store_true", help="print what would change; write nothing"
-    )
-    setup.set_defaults(api="setup")
-    clikit.describe(
-        setup,
-        "Write MAILERLM_WORKSPACE in the managed block of .env (after a backup, with a diff), "
-        "then create the workspace folder and the database. A second run changes nothing.",
-        "mailerlm setup --dry-run",
-    )
-
-    doctor = sub.add_parser(
-        "doctor", help="check the environment; exits 1 when a required check fails"
-    )
-    doctor.set_defaults(api="doctor")
-    clikit.describe(doctor, "List each check with its state, detail and fix.", "mailerlm doctor")
-
-    gmail = sub.add_parser("gmail", help="Gmail connection")
-    gmail_verbs = gmail.add_subparsers(dest="subcommand", required=True)
-    connect = gmail_verbs.add_parser(
-        "connect", help="open a browser to grant readonly access and store the token"
-    )
-    connect.set_defaults(api="gmail_connect")
-    clikit.describe(
-        connect,
-        "Open a browser for readonly Gmail consent and store the token in the workspace (mode 600). "
-        "Needs GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET in .env.",
-        "mailerlm gmail connect",
-    )
-
+def _register_list_commands(sub) -> None:
     lists = sub.add_parser("lists", help="mailing lists")
     list_verbs = lists.add_subparsers(dest="subcommand", required=True)
     lists_add = list_verbs.add_parser("add", help="create a list")
@@ -166,6 +130,46 @@ def build_parser() -> clikit.Parser:
         "a list that hides the footer [footer hidden].",
         "mailerlm lists show",
     )
+
+
+def build_parser() -> clikit.Parser:
+    parser = clikit.Parser(prog="mailerlm")
+    sub = parser.add_subparsers(dest="command")
+
+    setup = sub.add_parser(
+        "setup", help="record the workspace pointer, create the workspace and database"
+    )
+    setup.add_argument(
+        "--dry-run", action="store_true", help="print what would change; write nothing"
+    )
+    setup.set_defaults(api="setup")
+    clikit.describe(
+        setup,
+        "Write MAILERLM_WORKSPACE in the managed block of .env (after a backup, with a diff), "
+        "then create the workspace folder and the database. A second run changes nothing.",
+        "mailerlm setup --dry-run",
+    )
+
+    doctor = sub.add_parser(
+        "doctor", help="check the environment; exits 1 when a required check fails"
+    )
+    doctor.set_defaults(api="doctor")
+    clikit.describe(doctor, "List each check with its state, detail and fix.", "mailerlm doctor")
+
+    gmail = sub.add_parser("gmail", help="Gmail connection")
+    gmail_verbs = gmail.add_subparsers(dest="subcommand", required=True)
+    connect = gmail_verbs.add_parser(
+        "connect", help="open a browser to grant readonly access and store the token"
+    )
+    connect.set_defaults(api="gmail_connect")
+    clikit.describe(
+        connect,
+        "Open a browser for readonly Gmail consent and store the token in the workspace (mode 600). "
+        "Needs GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET in .env.",
+        "mailerlm gmail connect",
+    )
+
+    _register_list_commands(sub)
 
     contacts = sub.add_parser("contacts", help="people on your lists")
     contact_verbs = contacts.add_subparsers(dest="subcommand", required=True)

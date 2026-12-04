@@ -23,6 +23,22 @@ def leaf_parsers(parser, node=None):
     return [leaf for sub in action.choices.values() for leaf in leaf_parsers(parser, sub)]
 
 
+def test_list_commands_keep_their_arguments_and_api_targets():
+    parser = cli.build_parser()
+    for verb, arguments, expected in [
+        ("add", ["friends", "--sender-name", "Ann"], {"name": "friends", "sender_name": "Ann"}),
+        ("test", ["friends", "--clear"], {"name": "friends", "clear": True}),
+        ("footer", ["friends", "--hide"], {"name": "friends", "show": False}),
+        ("confirm", ["friends", "--reason", "known"], {"list_name": "friends", "reason": "known"}),
+        ("show", [], {}),
+    ]:
+        parsed = vars(parser.parse_args(["lists", verb, *arguments]))
+        assert parsed["api"] == f"lists_{verb}"
+        assert {key: parsed[key] for key in expected} == expected
+        if verb != "show":
+            assert parsed["dry_run"] is False
+
+
 def test_every_leaf_has_a_description_and_an_example():
     for leaf in leaf_parsers(cli.build_parser()):
         assert leaf.description and "example:" in (leaf.epilog or ""), leaf.prog
