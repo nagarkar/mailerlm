@@ -68,6 +68,23 @@ def test_transparency_keeps_png():
     assert prepared.mime == "image/png"
 
 
+def test_rgb_png_transparency_survives_email_preparation():
+    picture = Image.new("RGB", (64, 64))
+    picture.putdata([(4 * x, 4 * y, 0) for y in range(64) for x in range(64)])
+    source = encode(picture, "PNG", transparency=(0, 0, 0))
+    with Image.open(io.BytesIO(source)) as original:
+        assert original.mode == "RGB"
+        assert original.info["transparency"] == (0, 0, 0)
+        expected = original.convert("RGBA").tobytes()
+
+    prepared = images.prepare(source, 50 * 1024)
+
+    assert prepared.mime == "image/png"
+    assert len(prepared.data) <= 50 * 1024
+    with Image.open(io.BytesIO(prepared.data)) as result:
+        assert result.convert("RGBA").tobytes() == expected
+
+
 def test_webp_is_converted_to_a_format_clients_render():
     prepared = images.prepare(encode(photo(800, 600), "WEBP"), 60 * 1024)
     assert prepared.mime in ("image/jpeg", "image/png")

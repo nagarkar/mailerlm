@@ -89,6 +89,8 @@ def prepare(source: bytes, budget_bytes: int) -> PreparedImage:
             digest,
         )
     image = ImageOps.exif_transpose(image)
+    if "transparency" in image.info:
+        image = image.convert("RGBA")
     if image.width > MAX_FILE_WIDTH:
         image = image.resize(
             (MAX_FILE_WIDTH, max(1, round(image.height * MAX_FILE_WIDTH / image.width))),
