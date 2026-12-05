@@ -76,7 +76,7 @@ def _text_of(tokens: list[Token]) -> str:
     row: list[str] = []
     in_table = False
     list_stack: list[list] = []  # [ordered, counter]
-    link_stack: list[str] = []
+    link_stack: list[tuple[str, int]] = []
     for token in tokens:
         kind = token.type
         if kind == "inline":
@@ -86,10 +86,10 @@ def _text_of(tokens: list[Token]) -> str:
                 elif child.type in ("softbreak", "hardbreak"):
                     buffer += "\n"
                 elif child.type == "link_open":
-                    link_stack.append(str(child.attrGet("href") or ""))
+                    link_stack.append((str(child.attrGet("href") or ""), len(buffer)))
                 elif child.type == "link_close":
-                    href = link_stack.pop()
-                    if href and href not in buffer.rsplit("\n", 1)[-1]:
+                    href, start = link_stack.pop()
+                    if href and href not in buffer[start:].rsplit("\n", 1)[-1]:
                         buffer += f" ({href})"
                 elif child.type == "image":
                     buffer += f"[{child.content}]" if child.content else "[image]"
