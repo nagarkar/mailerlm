@@ -145,6 +145,11 @@ def per_list(
 
 @dataclass(frozen=True, slots=True)
 class Audience:
+    """Recipients selected by `resolve`, with emails and contact IDs in matching order.
+
+    Skip counts are grouped by reason in `skipped_by_reason`.
+    """
+
     emails: tuple[str, ...]
     contact_ids: tuple[int, ...] = ()
     skipped_by_reason: dict[str, int] = field(default_factory=dict)
