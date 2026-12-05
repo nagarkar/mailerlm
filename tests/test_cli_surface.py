@@ -91,3 +91,34 @@ def test_the_console_script_help_runs():
 def test_a_board_whose_lists_are_names_prints_without_crashing():
     text = cli.format_board({"lists": ["a", "b"], "campaign": "c"}, as_json=False)
     assert "lists: ['a', 'b']" in text
+
+
+def test_list_boards_preserve_row_order_and_status_markers():
+    rows = [
+        {
+            "name": name,
+            "members": 2,
+            "by_status": {"confirmed": 2},
+            "test": test,
+            "show_footer": footer,
+        }
+        for name, test, footer in [
+            ("ordinary", False, True),
+            ("testing", True, True),
+            ("hidden", False, False),
+            ("both", True, False),
+        ]
+    ]
+    board = {"before": "start", "lists": rows, "next": "done"}
+    assert cli.format_board(board, as_json=False) == "\n".join(
+        [
+            "before: start",
+            "lists:",
+            "  ordinary: 2 members {'confirmed': 2}",
+            "  testing: 2 members {'confirmed': 2} [test list]",
+            "  hidden: 2 members {'confirmed': 2} [footer hidden]",
+            "  both: 2 members {'confirmed': 2} [test list] [footer hidden]",
+            "next: done",
+        ]
+    )
+    assert cli.format_board({"lists": []}, as_json=False) == "lists: []"
