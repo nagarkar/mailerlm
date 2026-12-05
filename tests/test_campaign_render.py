@@ -85,6 +85,24 @@ def test_the_email_has_a_table_an_inline_image_a_footer_and_no_raw_html():
     assert result.unsubscribe_mailto == "mailto:ann+book@example.com?subject=unsubscribe"
 
 
+@pytest.mark.parametrize("first_url", ["https://example.com/news", "https://example.com"])
+def test_plain_text_keeps_each_links_destination(first_url):
+    result = email(
+        f"[article]({first_url}) and [home](https://example.com).",
+        frame_text="{{ body_text }}",
+    )
+    assert result.text == f"article ({first_url}) and home (https://example.com)."
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["<https://example.com>", "[https://example.com](https://example.com)"],
+)
+def test_plain_text_does_not_repeat_a_links_visible_url(body):
+    result = email(body, frame_text="{{ body_text }}")
+    assert result.text == "https://example.com"
+
+
 @pytest.mark.parametrize("start", [0, 4, 12])
 def test_plain_text_keeps_the_ordered_lists_start_number(start):
     result = email(
