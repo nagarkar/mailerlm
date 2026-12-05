@@ -130,6 +130,33 @@ def test_a_reply_is_read_once_and_only_people_we_mailed_are_searched(world):
     assert len(api.replies_list()["replies"]) == 1
 
 
+@pytest.mark.parametrize(
+    ("queued", "ignored", "queue_only"),
+    [(1, 50, False), (51, 0, False), (51, 0, True)],
+)
+def test_waiting_total_includes_replies_outside_the_display_limit(
+    world, queued, ignored, queue_only
+):
+    messages = [reply(f"question-{i}", "ada@example.com", "Who is this?") for i in range(queued)]
+    messages.extend(
+        reply(
+            f"automatic-{i}",
+            "grace@example.com",
+            "I am away",
+            {"auto-submitted": "auto-replied"},
+        )
+        for i in range(ignored)
+    )
+    use(world, messages)
+    checked = api.replies_check()
+    assert (checked["queued"], checked["ignored"]) == (queued, ignored)
+
+    board = api.replies_list(queue_only=queue_only)
+    assert len(board["replies"]) == 50
+    assert api.overview()["replies_waiting"] == queued
+    assert board["waiting"] == queued
+
+
 def test_a_typesafe_failure_stores_nothing_so_the_reply_is_read_again(world):
     use(
         world,
