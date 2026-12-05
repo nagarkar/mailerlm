@@ -530,6 +530,16 @@ def build_parser() -> clikit.Parser:
     return parser
 
 
+def _format_lists(value: list[dict]) -> list[str]:
+    lines = ["lists:"]
+    for item in value:
+        mark = " [test list]" if item.get("test") else ""
+        if item.get("show_footer") is False:
+            mark += " [footer hidden]"
+        lines.append(f"  {item['name']}: {item['members']} members {item['by_status']}{mark}")
+    return lines
+
+
 def format_board(board: dict, as_json: bool) -> str:
     if as_json:
         return json.dumps(board, indent=2, ensure_ascii=False)
@@ -541,14 +551,7 @@ def format_board(board: dict, as_json: bool) -> str:
                 fix = f"  fix: {check['fix']}" if check.get("fix") else ""
                 lines.append(f"  {check['state']:<7} {check['name']}: {check['detail']}{fix}")
         elif key == "lists" and value and isinstance(value[0], dict):
-            lines.append("lists:")
-            for item in value:
-                mark = " [test list]" if item.get("test") else ""
-                if item.get("show_footer") is False:
-                    mark += " [footer hidden]"
-                lines.append(
-                    f"  {item['name']}: {item['members']} members {item['by_status']}{mark}"
-                )
+            lines.extend(_format_lists(value))
         elif key == "contacts":
             lines.append("contacts:")
             for row in value:
