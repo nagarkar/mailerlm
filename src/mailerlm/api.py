@@ -2294,6 +2294,9 @@ def _replies_check() -> Board:
 def replies_list(queue_only: bool = False) -> Board:
     with _transaction() as connection:
         replies = inbox_service.list_replies(connection, queue_only)
+        waiting = connection.execute(
+            "SELECT COUNT(*) FROM reply WHERE decision = 'queued'"
+        ).fetchone()[0]
         last = connection.execute(
             "SELECT started_at, ok, error FROM check_run ORDER BY id DESC LIMIT 1"
         ).fetchone()
@@ -2304,7 +2307,7 @@ def replies_list(queue_only: bool = False) -> Board:
         "last_check": {"at": last[0], "ok": bool(last[1]), "error": last[2]} if last else None,
         "last_good_check": last_good[0] if last_good else None,
         "replies": replies,
-        "waiting": sum(1 for r in replies if r["decision"] == "queued"),
+        "waiting": waiting,
         "next": "Run: mailerlm replies check",
     }
 
