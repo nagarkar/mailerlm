@@ -130,7 +130,7 @@ def _text_of(tokens: list[Token]) -> str:
             lines += [token.content.rstrip("\n"), ""]
         elif kind == "hr":
             lines += ["-----", ""]
-    return "\n".join(lines).strip()
+    return "\n".join(lines).strip("\n")
 
 
 def _style_tokens(tokens: list[Token]) -> None:
