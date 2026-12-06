@@ -255,7 +255,7 @@ def make_server(host: str, port: int, started_at: str) -> ThreadingHTTPServer:
                 return
             self._answer(
                 lambda: call(body.get("method"), body.get("params", {})),
-                locked=body.get("method") not in UNLOCKED,
+                locked=not isinstance(body.get("method"), str) or body["method"] not in UNLOCKED,
             )
 
         def _answer(self, work, locked: bool = True) -> None:
