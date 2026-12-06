@@ -120,7 +120,7 @@ def _text_of(tokens: list[Token]) -> str:
                 ordered, counter = list_stack[-1]
                 prefix = f"{counter}. " if ordered else "- "
             if kind == "heading_close":
-                lines.append(buffer.strip().upper())
+                lines.append(buffer.strip())
             else:
                 lines.append(prefix + buffer.strip())
             if not list_stack:

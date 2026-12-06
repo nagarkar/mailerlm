@@ -113,6 +113,19 @@ def test_plain_text_keeps_the_ordered_lists_start_number(start):
     assert result.text.splitlines() == [f"{start}. First item", f"{start + 1}. Second item"]
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "## [Read the guide](https://example.com/Guide?token=aBc)",
+        "[Read the guide](https://example.com/Guide?token=aBc)\n---",
+    ],
+)
+def test_plain_text_headings_preserve_link_destinations(body):
+    result = email(body, frame_text="{{ body_text }}")
+    assert 'href="https://example.com/Guide?token=aBc"' in result.html
+    assert result.text == "Read the guide (https://example.com/Guide?token=aBc)"
+
+
 def test_missing_postal_address_and_empty_values_warn():
     result = email(postal_address="", variables={"book_title": ""})
     assert any("postal address" in w for w in result.warnings)
