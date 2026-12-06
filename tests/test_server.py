@@ -113,6 +113,13 @@ def test_a_call_returns_a_result_a_bad_call_400_a_missing_thing_404(running):
     assert status == 400 and "needs a name" in body["error"]
 
 
+@pytest.mark.parametrize("method", [[], {}])
+def test_a_non_string_method_returns_400_instead_of_closing_the_connection(running, method):
+    status, body = post(running, {"method": method})
+    assert status == 400
+    assert body == {"error": "unknown method"}
+
+
 def test_a_list_param_becomes_a_tuple_where_the_api_wants_one(running):
     post(running, {"method": "lists_add", "params": {"name": "a"}})
     status, body = post(
