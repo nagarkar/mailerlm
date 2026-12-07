@@ -48,6 +48,23 @@ def test_a_test_send_goes_only_to_the_reply_to_address(world):
     assert board["counts"] == {"sent": 1}
 
 
+def test_a_failed_test_send_exits_one_and_a_successful_test_send_exits_zero(world, capsys):
+    world.fail_for.add("ann+b@example.com")
+    code = cli.main(["sends", "test", "c", "--json"])
+    board = json.loads(capsys.readouterr().out)
+    assert board["counts"] == {"failed": 1}
+    assert world.sent == []
+    assert code == 1
+    assert board["ok"] is False
+
+    world.fail_for.clear()
+    assert cli.main(["sends", "test", "c", "--json"]) == 0
+    board = json.loads(capsys.readouterr().out)
+    assert board["counts"] == {"sent": 1}
+    assert board["ok"] is True
+    assert [m.to for m in world.sent] == ["ann+b@example.com"]
+
+
 def test_a_real_send_needs_the_matching_fingerprint(world):
     with pytest.raises(MailerlmError, match="changed since you reviewed"):
         api.sends_start("c", "0000000000000000")

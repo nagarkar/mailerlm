@@ -1659,6 +1659,7 @@ def sends_test(name: str, lists: list[str] | None = None) -> Board:
             "sent_to": "your reply-to address",
             "as_reached_through": first.name if first else "no list",
             "counts": result,
+            "ok": result.get("failed", 0) == 0,
             "sender": sender.name,
             "next": "Check your inbox, then run: mailerlm sends poll",
         }
