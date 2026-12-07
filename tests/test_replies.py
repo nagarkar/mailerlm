@@ -299,6 +299,16 @@ def test_an_unexpected_answer_is_an_error():
         broken.classify({}, "m")
 
 
+@pytest.mark.parametrize("confidence", [None, "secret reply", [], {}])
+def test_malformed_confidence_raises_a_classifier_error(confidence):
+    body = good().json()
+    body["answers"]["intent"]["confidence"] = confidence
+    judge = classifier.TypeSafeClassifier(post=lambda url, **k: response(200, body))
+    with pytest.raises(classifier.ClassifierError, match="expected shape") as error:
+        judge.classify({"their_reply": {"text": "secret reply"}}, "m")
+    assert "secret reply" not in str(error.value)
+
+
 def test_an_html_only_reply_is_read_as_text():
     assert text.html_to_text(
         "<p>Yes <b>please</b></p><script>x()</script><div>thanks</div>"
