@@ -59,6 +59,16 @@ def test_an_ordinary_comment_is_inert_but_a_conditional_comment_is_scanned():
     )
 
 
+@pytest.mark.parametrize("tag,quote", [("body", ""), ("table", "'"), ("td", '"')])
+@pytest.mark.parametrize("scheme", ["https:", "http:", ""])
+def test_remote_background_images_are_rejected(tag, quote, scheme):
+    attribute = f"background={quote}{scheme}//example.com/background.png{quote}"
+    changed = HTML.replace(f"<{tag}", f"<{tag} {attribute}", 1)
+    assert changed != HTML
+    assert any("remote source" in p for p in problems(html=changed))
+    assert problems(html=HTML + f"<!-- <{tag} {attribute}> -->") == []
+
+
 def test_every_required_placeholder_must_survive():
     for needle in ("{{ body_html | safe }}", "{{ unsubscribe_line }}", "{{ postal_address }}"):
         assert any("required placeholder" in p for p in problems(html=HTML.replace(needle, "")))
