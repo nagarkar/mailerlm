@@ -32,6 +32,45 @@ def world(tmp_path, monkeypatch):
     return fake
 
 
+@pytest.mark.parametrize("size", [1, 20])
+@pytest.mark.parametrize("tags", [(), ("reader", "vip", "reader"), ("absent",)])
+def test_audience_tag_checks_use_one_query(world, size, tags):
+    addresses = [f"candidate{i:02d}@example.com" for i in range(size)]
+    api.contacts_import_text("\n".join(addresses), "Testing")
+    with api._transaction() as connection:
+        ids = dict(connection.execute("SELECT email, id FROM contact"))
+        connection.execute(
+            "UPDATE membership SET status = 'subscribed' WHERE contact_id = ?",
+            (ids["ada@example.com"],),
+        )
+        connection.executemany(
+            "INSERT INTO tag (contact_id, name) VALUES (?, ?)",
+            [
+                (ids[address], tag)
+                for i, address in enumerate(addresses)
+                for tag in (("reader", "vip") if i % 2 == 0 else ("reader",))
+            ],
+        )
+        statements = []
+        connection.set_trace_callback(statements.append)
+        try:
+            found = audience.resolve(connection, ("Testing",), tags, "confirmation")
+        finally:
+            connection.set_trace_callback(None)
+    expected = tuple(
+        address
+        for i, address in enumerate(addresses)
+        if not tags or (tags[0] == "reader" and i % 2 == 0)
+    )
+    skipped = {"status subscribed": 1}
+    if len(expected) < size:
+        skipped["missing a tag"] = size - len(expected)
+    assert found == audience.Audience(
+        expected, tuple(ids[address] for address in expected), skipped
+    )
+    assert len([sql for sql in statements if sql.lstrip().upper().startswith("SELECT")]) == 1
+
+
 def _flags() -> dict[str, bool]:
     return {item["name"]: item["test"] for item in api.lists_show()["lists"]}
 

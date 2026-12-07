@@ -164,15 +164,23 @@ def resolve(
     if not lists:
         return Audience((), (), {"campaign names no list": 1})
     marks = ",".join("?" for _ in lists)
+    tag_checks = (
+        " AND ".join(
+            "EXISTS (SELECT 1 FROM tag WHERE contact_id = c.id AND name = ?)" for _ in tags
+        )
+        or "1"
+    )
     rows = connection.execute(
-        "SELECT DISTINCT c.id, c.email, c.do_not_mail, m.status FROM contact c "
+        "SELECT DISTINCT c.id, c.email, c.do_not_mail, m.status, "
+        "CASE WHEN c.do_not_mail OR c.email IS NULL OR c.email = '' OR m.status != ? "
+        f"THEN 1 ELSE {tag_checks} END FROM contact c "
         "JOIN membership m ON m.contact_id = c.id JOIN mailing_list l ON l.id = m.list_id "
         f"WHERE l.name IN ({marks})",
-        lists,
+        (wanted, *tags, *lists),
     ).fetchall()
     skipped: dict[str, int] = {}
     emails: dict[int, str] = {}
-    for contact_id, email, do_not_mail, status in rows:
+    for contact_id, email, do_not_mail, status, has_tags in rows:
         reason = None
         if do_not_mail:
             reason = "do-not-mail"
@@ -180,12 +188,7 @@ def resolve(
             reason = "no email address"
         elif status != wanted:
             reason = f"status {status}"
-        elif tags and not all(
-            connection.execute(
-                "SELECT 1 FROM tag WHERE contact_id = ? AND name = ?", (contact_id, tag)
-            ).fetchone()
-            for tag in tags
-        ):
+        elif not has_tags:
             reason = "missing a tag"
         if reason:
             skipped[reason] = skipped.get(reason, 0) + 1
