@@ -78,8 +78,8 @@ def prepare(source: bytes, budget_bytes: int) -> PreparedImage:
         raise ImageTooLarge(
             f"the file is not an image Pillow can read ({type(error).__name__})"
         ) from error
-    animated = getattr(image, "is_animated", False)
-    if animated and image.format == "GIF" and len(source) <= budget_bytes:
+    animated_gif = getattr(image, "is_animated", False) and image.format == "GIF"
+    if animated_gif and len(source) <= budget_bytes:
         return PreparedImage(
             source,
             "image/gif",
@@ -98,7 +98,7 @@ def prepare(source: bytes, budget_bytes: int) -> PreparedImage:
         min(image.width, DISPLAY_WIDTH) if image.width <= DISPLAY_WIDTH else DISPLAY_WIDTH
     )
     display_height = max(1, round(image.height * display_width / image.width))
-    photo = _is_photo(image)
+    photo = not animated_gif and _is_photo(image)
     data = _encode_jpeg(image, budget_bytes) if photo else _encode_png(image, budget_bytes)
     width = image.width
     while data is None and width > 200:  # shrink the file (display size stays) until it fits

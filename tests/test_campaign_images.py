@@ -79,6 +79,35 @@ def test_an_animated_gif_that_fits_is_kept():
     assert images.prepare(data, 50 * 1024).mime == "image/gif"
 
 
+def test_an_oversized_animated_gif_uses_its_first_frame_as_png():
+    first = Image.new("RGB", (128, 128))
+    first.putdata([(x * 2, y * 2, (x + y) % 256) for y in range(128) for x in range(128)])
+    first = first.quantize(256)
+    source = encode(
+        first,
+        "GIF",
+        save_all=True,
+        append_images=[first.transpose(Image.Transpose.FLIP_LEFT_RIGHT)],
+        duration=100,
+        loop=0,
+    )
+    budget = len(source) - 1
+    with Image.open(io.BytesIO(source)) as original:
+        assert original.n_frames == 2
+        expected = original.convert("RGB").tobytes()
+        assert len(encode(original, "PNG")) <= budget
+
+    prepared = images.prepare(source, budget)
+
+    assert prepared.mime == "image/png"
+    assert prepared.extension == "png"
+    assert len(prepared.data) <= budget
+    with Image.open(io.BytesIO(prepared.data)) as result:
+        assert result.format == "PNG"
+        assert result.size == (128, 128)
+        assert result.convert("RGB").tobytes() == expected
+
+
 @pytest.mark.parametrize("width", [1200, 1600, 2400])
 def test_a_one_pixel_high_separator_keeps_a_positive_height(width):
     source = encode(Image.new("RGB", (width, 1), "navy"), "PNG")
