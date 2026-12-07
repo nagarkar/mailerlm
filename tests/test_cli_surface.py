@@ -122,3 +122,36 @@ def test_list_boards_preserve_row_order_and_status_markers():
         ]
     )
     assert cli.format_board({"lists": []}, as_json=False) == "lists: []"
+
+
+def test_per_list_send_boards_preserve_counts_and_optional_markers():
+    rows = [
+        {
+            "list": name,
+            "recipients": count,
+            "footer": "shown",
+            "testing_prefix": testing,
+            "skipped": skipped,
+            "from": "Ann <ann@example.com>",
+            "subject": "News",
+        }
+        for name, count, testing, skipped in [
+            ("friends", 1, False, 0),
+            ("testing", 2, True, 3),
+            ("empty", 0, False, 0),
+        ]
+    ]
+    board = {"before": "start", "by_list": rows, "next": "done"}
+    assert cli.format_board(board, as_json=False) == "\n".join(
+        [
+            "before: start",
+            "by_list:",
+            "  friends: 1 recipient, footer shown, from Ann <ann@example.com>, subject 'News'",
+            "  testing: 2 recipients, footer shown, 'Testing: ' prefix, "
+            "from Ann <ann@example.com>, subject 'News', skipped 3",
+            "  empty: 0 recipients, footer shown, from Ann <ann@example.com>, subject 'News'",
+            "next: done",
+        ]
+    )
+    assert cli.format_board({"by_list": []}, as_json=False) == "by_list:"
+    assert json.loads(cli.format_board(board, as_json=True)) == board

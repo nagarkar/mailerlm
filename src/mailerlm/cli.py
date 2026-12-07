@@ -540,6 +540,18 @@ def _format_lists(value: list[dict]) -> list[str]:
     return lines
 
 
+def _format_by_list(value: list[dict]) -> list[str]:
+    lines = ["by_list:"]
+    for item in value:
+        prefix = ", 'Testing: ' prefix" if item["testing_prefix"] else ""
+        skipped = f", skipped {item['skipped']}" if item["skipped"] else ""
+        lines.append(
+            f"  {item['list']}: {item['recipients']} recipient{'' if item['recipients'] == 1 else 's'}, footer {item['footer']}"
+            f"{prefix}, from {item['from']}, subject {item['subject']!r}{skipped}"
+        )
+    return lines
+
+
 def format_board(board: dict, as_json: bool) -> str:
     if as_json:
         return json.dumps(board, indent=2, ensure_ascii=False)
@@ -620,14 +632,7 @@ def format_board(board: dict, as_json: bool) -> str:
             lines.append(f"{key}:" if value else f"{key}: none")
             lines += [f"  {item}" for item in value]
         elif key == "by_list":
-            lines.append("by_list:")
-            for item in value:
-                prefix = ", 'Testing: ' prefix" if item["testing_prefix"] else ""
-                skipped = f", skipped {item['skipped']}" if item["skipped"] else ""
-                lines.append(
-                    f"  {item['list']}: {item['recipients']} recipient{'' if item['recipients'] == 1 else 's'}, footer {item['footer']}"
-                    f"{prefix}, from {item['from']}, subject {item['subject']!r}{skipped}"
-                )
+            lines.extend(_format_by_list(value))
         elif key == "env_diff":
             if value:
                 lines.append("env_diff:")
