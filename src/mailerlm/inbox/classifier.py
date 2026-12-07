@@ -99,11 +99,12 @@ class TypeSafeClassifier:
                 answer = response.json()["answers"][QUESTION]
                 choice = str(answer["choice"])
                 probabilities = {str(k): float(v) for k, v in answer["probabilities"].items()}
+                confidence = float(answer.get("confidence", 0.0))
             except (ValueError, KeyError, TypeError, AttributeError) as error:
                 raise ClassifierError("typesafe: the reply was not the expected shape") from error
             if choice not in OPTIONS:
                 raise ClassifierError("typesafe: the answer named an option we did not offer")
-            return Judgment(choice, probabilities, float(answer.get("confidence", 0.0)))
+            return Judgment(choice, probabilities, confidence)
         raise ClassifierError("typesafe: no reply")
 
 
