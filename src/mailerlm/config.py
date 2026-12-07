@@ -84,7 +84,7 @@ def load(path: Path) -> Settings:
                 "template_editor.model must name a model with its vendor, like gemini/gemini-3.6-flash"
             )
         for key in ("max_usd_per_day", "max_request_characters", "max_turns"):
-            if editor[key] <= 0:
+            if not 0 < editor[key]:
                 raise MailerlmError(f"template_editor.{key} must be positive")
     caps = merged["caps"]
     for key, value in caps.items():
