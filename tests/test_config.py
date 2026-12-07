@@ -39,3 +39,10 @@ def test_bad_config_is_rejected_by_name(tmp_path, text, message):
 def test_a_valid_file_overrides_defaults(tmp_path):
     settings = config.load(write(tmp_path, "[caps]\nmax_sends_per_day = 5"))
     assert settings.get("caps", "max_sends_per_day") == 5
+
+
+@pytest.mark.parametrize("value", ["nan", "+nan", "-nan"])
+def test_a_nan_editor_cap_is_rejected_by_name(tmp_path, value):
+    text = f'[template_editor]\nmodel = "gemini/gemini-3.6-flash"\nmax_usd_per_day = {value}\n'
+    with pytest.raises(MailerlmError, match=r"template_editor\.max_usd_per_day must be positive"):
+        config.load(write(tmp_path, text))
