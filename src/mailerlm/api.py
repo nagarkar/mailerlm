@@ -194,7 +194,7 @@ def doctor(
                         True,
                     )
                 )
-            except MailerlmError as error:
+            except (MailerlmError, sqlite3.Error) as error:
                 checks.append(_check("database", "fail", str(error), "", True))
         else:
             checks.append(
