@@ -41,6 +41,18 @@ def test_a_csv_with_an_email_header_carries_name_and_tags():
     assert found[0].tags == ("early", "beta") and found[0].name == "Ada" and rejected == [3]
 
 
+def test_csv_rejection_line_numbers_include_blank_lines():
+    found, rejected = parsing.parse("email,name\nada@example.com,Ada\n\n,Nobody\n")
+    assert found == [parsing.Candidate(email="ada@example.com", name="Ada")]
+    assert rejected == [4]
+
+
+def test_csv_rejection_line_numbers_include_newlines_in_quoted_fields():
+    found, rejected = parsing.parse('email,name\nada@example.com,"Ada\nLovelace"\n,Nobody\n')
+    assert found == [parsing.Candidate(email="ada@example.com", name="Ada Lovelace")]
+    assert rejected == [4]
+
+
 def test_masking_hides_the_address():
     assert mask_email("ada@example.com") == "a***@e***.com"
     assert mask_email(None) == "(no email)"

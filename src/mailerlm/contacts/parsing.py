@@ -52,12 +52,13 @@ def _parse_line(line: str) -> Candidate | None:
 def _parse_csv(text: str) -> tuple[list[Candidate], list[int]]:
     candidates: list[Candidate] = []
     rejected: list[int] = []
-    for number, row in enumerate(csv.DictReader(io.StringIO(text)), start=2):
+    reader = csv.DictReader(io.StringIO(text))
+    for row in reader:
         row = {(key or "").strip().lower(): (value or "").strip() for key, value in row.items()}
         email = EMAIL.search(row.get("email", ""))
         linkedin = LINKEDIN.search(row.get("linkedin_url", ""))
         if not email and not linkedin:
-            rejected.append(number)
+            rejected.append(reader.line_num)
             continue
         tags = tuple(t.strip() for t in row.get("tags", "").split(";") if t.strip())
         candidates.append(
