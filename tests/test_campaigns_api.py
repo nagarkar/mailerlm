@@ -199,6 +199,30 @@ def test_templates_are_editable_duplicable_and_the_built_in_resets(workspace):
         api.templates_delete(name)
 
 
+@pytest.mark.parametrize("footer_somewhere", [False, True])
+def test_sender_problems_preserve_required_fields_and_footer_exception(footer_somewhere):
+    sender = {
+        "sender_name": "Ann",
+        "sender_address": "ann@mail.example.com",
+        "reply_to": "ann+b@example.com",
+        "postal_address": "1 Main St",
+    }
+    assert api._sender_problems(sender, footer_somewhere) == []
+    postal_problem = "no postal address set (Settings, or this campaign's Sender section)"
+    sender["postal_address"] = ""
+    assert api._sender_problems(sender, footer_somewhere) == (
+        [postal_problem] if footer_somewhere else []
+    )
+    expected = [
+        "no sender name set (Settings, or this campaign's Sender section)",
+        "no sender address set (Settings, or this campaign's Sender section)",
+        "no reply-to address set (Settings, or this campaign's Sender section)",
+    ]
+    if footer_somewhere:
+        expected.append(postal_problem)
+    assert api._sender_problems(dict.fromkeys(sender, ""), footer_somewhere) == expected
+
+
 def test_settings_round_trip(workspace):
     assert api.settings_get()["settings"]["postal_address"] == "1 Main St"
     with pytest.raises(CampaignsError, match="unknown setting"):
