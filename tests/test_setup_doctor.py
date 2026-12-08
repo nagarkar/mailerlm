@@ -66,6 +66,26 @@ def test_doctor_passes_after_setup(env_file, tmp_path, monkeypatch):
     )
 
 
+def test_doctor_reports_an_invalid_database_and_finishes_other_checks(tmp_path, monkeypatch):
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    database = paths.database_path(workspace)
+    damaged = b"not a SQLite database\n" * 10
+    database.write_bytes(damaged)
+    monkeypatch.setenv("MAILERLM_WORKSPACE", str(workspace))
+
+    board = api.doctor(config_file=tmp_path / "none.toml", web_app_health=lambda: None)
+
+    assert board["ok"] is False
+    check = next(c for c in board["checks"] if c["name"] == "database")
+    assert check["state"] == "fail"
+    assert check["required"] is True
+    assert "not a database" in check["detail"]
+    assert any(c["name"] == "config" and c["state"] == "ok" for c in board["checks"])
+    assert any(c["name"] == "web app" for c in board["checks"])
+    assert database.read_bytes() == damaged
+
+
 def test_an_exported_workspace_pointer_wins_over_the_default(env_file, tmp_path, monkeypatch):
     monkeypatch.setenv("MAILERLM_WORKSPACE", str(tmp_path / "exported"))
     api.setup(env_file=env_file)
