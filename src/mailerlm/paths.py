@@ -49,7 +49,10 @@ def read_env_file_lines(lines: list[str]) -> dict[str, str]:
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             key, value = line.split("=", 1)
-            values[key.strip()] = value.strip().strip("\"'")
+            value = value.strip()
+            if len(value) >= 2 and value[0] in "\"'" and value[-1] == value[0]:
+                value = value[1:-1]
+            values[key.strip()] = value
     return values
 
 
