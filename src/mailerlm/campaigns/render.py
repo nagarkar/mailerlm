@@ -75,7 +75,7 @@ def _text_of(tokens: list[Token]) -> str:
     buffer = ""
     row: list[str] = []
     in_table = False
-    list_stack: list[list] = []  # [ordered, counter]
+    list_stack: list[list] = []  # [ordered, counter, first_paragraph]
     link_stack: list[tuple[str, int]] = []
     for token in tokens:
         kind = token.type
@@ -96,13 +96,14 @@ def _text_of(tokens: list[Token]) -> str:
         elif kind in ("ordered_list_open", "bullet_list_open"):
             start = token.attrGet("start")
             list_stack.append(
-                [kind == "ordered_list_open", int(start) - 1 if start is not None else 0]
+                [kind == "ordered_list_open", int(start) - 1 if start is not None else 0, True]
             )
         elif kind in ("ordered_list_close", "bullet_list_close"):
             list_stack.pop()
             lines.append("")
         elif kind == "list_item_open" and list_stack:
             list_stack[-1][1] += 1
+            list_stack[-1][2] = True
         elif kind == "table_open":
             in_table = True
         elif kind == "table_close":
@@ -116,9 +117,11 @@ def _text_of(tokens: list[Token]) -> str:
             row = []
         elif kind in ("paragraph_close", "heading_close") and not in_table:
             prefix = ""
-            if list_stack:
-                ordered, counter = list_stack[-1]
-                prefix = f"{counter}. " if ordered else "- "
+            if list_stack and kind == "paragraph_close":
+                ordered, counter, first_paragraph = list_stack[-1]
+                marker = f"{counter}. " if ordered else "- "
+                prefix = marker if first_paragraph else " " * len(marker)
+                list_stack[-1][2] = False
             if kind == "heading_close":
                 lines.append(buffer.strip().upper())
             else:

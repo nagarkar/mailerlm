@@ -126,6 +126,22 @@ def test_plain_text_preserves_indentation_when_the_letter_starts_with_code(body)
     assert result.text == "    first()\n    second()"
 
 
+@pytest.mark.parametrize("first, second", [("1.", "2."), ("9.", "10."), ("-", "-")])
+def test_plain_text_list_continuations_do_not_gain_extra_markers(first, second):
+    indent = " " * (len(first) + 1)
+    result = email(
+        f"{first} First paragraph.\n\n{indent}More detail.\n\n{second} Next item.",
+        frame_text="{{ body_text }}",
+    )
+
+    assert result.html.count("<li ") == 2
+    assert result.text.splitlines() == [
+        f"{first} First paragraph.",
+        f"{indent}More detail.",
+        f"{second} Next item.",
+    ]
+
+
 def test_missing_postal_address_and_empty_values_warn():
     result = email(postal_address="", variables={"book_title": ""})
     assert any("postal address" in w for w in result.warnings)
