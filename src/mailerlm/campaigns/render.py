@@ -188,8 +188,14 @@ def _positions(text: str, mark: str) -> list[int]:
 
 
 def _text_without_footer(text: str) -> str:
-    """Drop every line holding a footer mark, then blank and `--` lines at either end."""
-    lines = [line for line in text.split("\n") if not any(m in line for m in _FOOTER_MARKS)]
+    """Drop footer lines but keep the letter, then trim blank and `--` lines at either end."""
+    lines: list[str] = []
+    for line in text.split("\n"):
+        if any(m in line for m in _FOOTER_MARKS):
+            if _BODY_MARK in line:
+                lines.append(_BODY_MARK)
+        else:
+            lines.append(line)
     while lines and _SEPARATOR.match(lines[-1]):
         lines.pop()
     while lines and _SEPARATOR.match(lines[0]):

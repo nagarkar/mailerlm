@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 
 from mailerlm import api, cli, store
-from mailerlm.campaigns import render
+from mailerlm.campaigns import render, template_guard
 from mailerlm.delivery.sender import FakeSender
 from mailerlm.errors import MailerlmError
 
@@ -150,6 +150,29 @@ def test_an_edited_template_with_the_footer_in_two_places_loses_both_and_keeps_t
         == '<div><p style="margin:0 0 16px;line-height:1.55;">Hello.</p>\n<p>Thanks!</p></div>'
     )
     assert email.text == "Hello.\n"
+
+
+@pytest.mark.parametrize(
+    "frame_text",
+    [
+        "{{ body_text }} {{ unsubscribe_line }}\n{{ postal_address }}",
+        "{{ unsubscribe_line }} {{ body_text }}\n{{ postal_address }}",
+        "{{ unsubscribe_line }}\n{{ body_text }} {{ postal_address }}",
+        "{{ unsubscribe_line }} {{ body_text }} {{ postal_address }}",
+    ],
+)
+def test_hiding_a_footer_on_the_letters_line_preserves_the_letter(frame_text):
+    html = (
+        "<div>{{ body_html | safe }}</div>"
+        "<footer>{{ unsubscribe_line }} {{ postal_address }}</footer>"
+    )
+    text = "Heading\n\n" + frame_text + "\n\nP.S."
+    assert template_guard.check(html, text) == []
+
+    email = _hidden(html, text)
+
+    assert email.text == "Heading\n\nHello.\n\nP.S.\n"
+    assert "Hello." in email.html
 
 
 def test_a_footer_beside_other_text_loses_only_the_footer():
