@@ -1364,6 +1364,23 @@ def _message(
     )
 
 
+def _sender_problems(sender: dict[str, str], footer_somewhere: bool) -> list[str]:
+    """Missing sender fields; a postal address is required only when a footer is shown."""
+    problems = []
+    labels = (
+        ("sender_name", "sender name"),
+        ("sender_address", "sender address"),
+        ("reply_to", "reply-to address"),
+        ("postal_address", "postal address"),
+    )
+    for key, label in labels:
+        if key == "postal_address" and not footer_somewhere:
+            continue
+        if not sender[key]:
+            problems.append(f"no {label} set (Settings, or this campaign's Sender section)")
+    return problems
+
+
 def _prepare(connection: sqlite3.Connection, name: str, lists: list[str] | None = None) -> dict:
     """Plan a send to `lists` (default: the campaign's lists), in that order: who each list reaches,
     one letter per person in the look of the list they are reached through, and a fingerprint of
@@ -1409,19 +1426,9 @@ def _prepare(connection: sqlite3.Connection, name: str, lists: list[str] | None 
         {w for e in renders.values() for w in e.warnings} | set(email.warnings)
     )
     problems = list(render_problems)
-    labels = (
-        ("sender_name", "sender name"),
-        ("sender_address", "sender address"),
-        ("reply_to", "reply-to address"),
-        ("postal_address", "postal address"),
-    )
     footer_somewhere = any(f for (_, _, f) in looks) or not reach.lists
     for each in senders.values() or [who]:
-        for key, label in labels:
-            if key == "postal_address" and not footer_somewhere:
-                continue
-            if not each[key]:
-                problems.append(f"no {label} set (Settings, or this campaign's Sender section)")
+        problems.extend(_sender_problems(each, footer_somewhere))
     if not chosen:
         problems.append("the campaign names no list")
     if not campaign["subject"].strip():
