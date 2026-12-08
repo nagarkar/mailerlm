@@ -1292,7 +1292,10 @@ def overview() -> Board:
         "campaigns": campaigns,
         "templates": len(templates),
         "sender_set": bool(
-            defaults["sender_name"] and defaults["postal_address"] and defaults["reply_to"]
+            defaults["sender_name"]
+            and defaults["sender_address"]
+            and defaults["postal_address"]
+            and defaults["reply_to"]
         ),
     }
 
