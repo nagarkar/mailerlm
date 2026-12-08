@@ -41,6 +41,26 @@ def test_a_second_run_changes_nothing(env_file, tmp_path):
     assert board["env"] == "unchanged"
 
 
+@pytest.mark.parametrize("quote", ["'", '"'])
+def test_setup_preserves_a_workspace_path_ending_in_a_quote(env_file, tmp_path, quote):
+    workspace = tmp_path / f"authors{quote}"
+    api.setup(env_file=env_file, workspace_pointer=str(workspace))
+
+    paths.load_env()
+
+    assert paths.workspace_path() == workspace
+    assert paths.database_path(paths.workspace_path()).exists()
+    assert api.setup(env_file=env_file)["changed"] is False
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("\"'draft'\"", "'draft'"), ("'\"draft\"'", '"draft"')],
+)
+def test_environment_values_keep_quotes_inside_the_outer_pair(raw, expected):
+    assert paths.read_env_file_lines([f"VALUE={raw}"]) == {"VALUE": expected}
+
+
 def test_a_pointer_set_outside_the_block_is_left_alone(env_file, tmp_path):
     env_file.write_text(f"MAILERLM_WORKSPACE={tmp_path / 'mine'}\n")
     board = run_setup(env_file, tmp_path)
