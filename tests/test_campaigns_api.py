@@ -230,6 +230,18 @@ def test_settings_round_trip(workspace):
             repository.settings_set(connection, {"bogus": "x"})
 
 
+def test_overview_requires_the_sender_address_to_report_complete_defaults(workspace):
+    settings = api.settings_get()["settings"]
+    assert api.overview()["sender_set"] is True
+
+    api.settings_save(**{**settings, "sender_address": ""})
+    assert api.settings_get()["settings"]["sender_address"] == ""
+    assert api.overview()["sender_set"] is False
+
+    api.settings_save(**settings)
+    assert api.overview()["sender_set"] is True
+
+
 def test_a_missing_thing_is_not_found(workspace):
     with pytest.raises(NotFoundError):
         api.campaigns_get("ghost")
