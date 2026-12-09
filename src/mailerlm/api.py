@@ -1201,7 +1201,7 @@ def campaigns_check(name: str) -> Board:
         problems = list(plan["render_problems"]) + plan["overlaps"]
         if not campaign["lists"]:
             problems.append("the campaign names no list")
-        if not campaign["subject"].strip():
+        if any(not e.subject.strip() for e in [email, *plan["renders"].values()]):
             problems.append("the campaign has no subject")
         problems = sorted(set(problems))
         return {
@@ -1434,7 +1434,7 @@ def _prepare(connection: sqlite3.Connection, name: str, lists: list[str] | None 
         problems.extend(_sender_problems(each, footer_somewhere))
     if not chosen:
         problems.append("the campaign names no list")
-    if not campaign["subject"].strip():
+    if any(not e.subject.strip() for e in [email, *renders.values()]):
         problems.append("the campaign has no subject")
     if not campaign["body"].strip():
         problems.append("the letter is empty")

@@ -42,6 +42,28 @@ def test_the_plan_names_who_and_blocks_what_cannot_be_sent(world, tmp_path):
     assert api.sends_plan("c")["can_send"] is False
 
 
+@pytest.mark.parametrize(
+    "subject",
+    ["{{ '' }}", "{{ '   ' }}", "{% if book_title == 'Other' %}News{% endif %}"],
+)
+def test_a_subject_that_renders_blank_fails_checking_and_send_review(world, subject):
+    api.campaigns_save("c", {"subject": subject})
+
+    plan = api.sends_plan("c")
+    assert not plan["subject"].strip()
+    assert plan["can_send"] is False
+    assert "the campaign has no subject" in plan["blockers"]
+
+    checked = api.campaigns_check("c")
+    assert checked["ok"] is False
+    assert "the campaign has no subject" in checked["problems"]
+    assert world.sent == []
+
+    api.campaigns_save("c", {"subject": "News about {{ book_title }}"})
+    assert api.sends_plan("c")["can_send"] is True
+    assert api.campaigns_check("c")["ok"] is True
+
+
 def test_a_test_send_goes_only_to_the_reply_to_address(world):
     board = api.sends_test("c")
     assert [m.to for m in world.sent] == ["ann+b@example.com"]
