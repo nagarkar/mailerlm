@@ -226,6 +226,24 @@ def test_changing_an_image_used_only_by_the_second_list_invalidates_review(world
     assert world.sent == []
 
 
+def test_a_whitespace_only_list_sender_address_blocks_campaign_sending(world):
+    api.lists_add("blank-sender", sender_address="   ")
+    api.contacts_join("ada@example.com", "blank-sender")
+    lists = ["blank-sender"]
+
+    plan = api.sends_plan("c", lists=lists)
+
+    assert plan["recipients"] == 1
+    assert plan["can_send"] is False
+    assert "no sender address set (Settings, or this campaign's Sender section)" in plan["blockers"]
+    with pytest.raises(MailerlmError, match="no sender address set"):
+        api.sends_start("c", plan["fingerprint"], lists=lists)
+    assert world.sent == []
+
+    api.lists_edit("blank-sender", "blank-sender", sender_address="ann@mail.example.com")
+    assert api.sends_plan("c", lists=lists)["can_send"] is True
+
+
 def test_an_unknown_list_at_send_time_names_the_fix(world):
     with pytest.raises(NotFoundError, match="mailerlm lists add nope"):
         api.sends_plan("c", lists=["nope"])
