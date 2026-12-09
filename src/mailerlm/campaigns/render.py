@@ -16,6 +16,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from urllib.parse import quote
 
 from jinja2 import StrictUndefined
 from jinja2.sandbox import SandboxedEnvironment
@@ -364,6 +365,8 @@ def render(
         html=html_out,
         text=text_out,
         images=tuple(inline_images),
-        unsubscribe_mailto=f"mailto:{reply_to}?subject=unsubscribe" if reply_to else "",
+        unsubscribe_mailto=(
+            f"mailto:{quote(reply_to, safe='@+')}?subject=unsubscribe" if reply_to else ""
+        ),
         warnings=tuple(warnings),
     )
