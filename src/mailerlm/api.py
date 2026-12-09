@@ -1379,7 +1379,7 @@ def _sender_problems(sender: dict[str, str], footer_somewhere: bool) -> list[str
     for key, label in labels:
         if key == "postal_address" and not footer_somewhere:
             continue
-        if not sender[key]:
+        if not sender[key].strip():
             problems.append(f"no {label} set (Settings, or this campaign's Sender section)")
     return problems
 
