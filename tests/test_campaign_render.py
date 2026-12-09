@@ -1,6 +1,7 @@
 """front matter (starters) and rendering: tables, images, raw HTML left out, footer, values."""
 
 import io
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
 from PIL import Image
@@ -140,6 +141,20 @@ def test_plain_text_list_continuations_do_not_gain_extra_markers(first, second):
         f"{indent}More detail.",
         f"{second} Next item.",
     ]
+
+
+@pytest.mark.parametrize(
+    "reply_to",
+    ["ann%20book@example.com", "ann?book@example.com", "ann#book@example.com"],
+)
+def test_unsubscribe_links_preserve_reserved_characters_in_the_mailbox(reply_to):
+    result = email("Hello.", reply_to=reply_to)
+    link = urlsplit(result.unsubscribe_mailto)
+
+    assert link.scheme == "mailto"
+    assert unquote(link.path) == reply_to
+    assert parse_qs(link.query) == {"subject": ["unsubscribe"]}
+    assert link.fragment == ""
 
 
 def test_missing_postal_address_and_empty_values_warn():
