@@ -2,9 +2,11 @@
 of the list its reader is reached through (footer, "Testing: ", sender); a person who would be mailed
 through two chosen lists stops the send until the owner fixes the lists."""
 
+import io
 import sqlite3
 
 import pytest
+from PIL import Image
 
 from mailerlm import api, cli, paths, store
 from mailerlm.delivery.sender import FakeSender
@@ -189,6 +191,39 @@ def test_the_fingerprint_changes_with_the_lists_and_their_order(world):
         for lists in (["friends", "book"], ["book", "friends"], ["book"], None)
     }
     assert len(prints) == 3  # None is the campaign's own two lists, in one of those orders
+
+
+def test_changing_an_image_used_only_by_the_second_list_invalidates_review(world):
+    api.lists_edit("book", "book", sender_name="Book")
+    api.campaigns_save(
+        "c",
+        {
+            "body": "Hello.\n\n{% if sender_name == 'Book' %}![Cover](cover.png){% endif %}",
+        },
+    )
+    pictures = []
+    for color in ("blue", "green"):
+        buffer = io.BytesIO()
+        Image.new("RGB", (20, 20), color).save(buffer, "PNG")
+        pictures.append(buffer.getvalue())
+    api.campaigns_image_add("c", "cover.png", pictures[0])
+    lists = ["friends", "book"]
+    before = api.sends_plan("c", lists=lists)
+    first = api.campaigns_preview("c", write_files=False, list_name="friends")
+    second = api.campaigns_preview("c", write_files=False, list_name="book")
+    assert before["can_send"], before["blockers"]
+    assert first["inline_images"] == 0 and second["inline_images"] == 1
+
+    api.campaigns_image_add("c", "cover.png", pictures[1])
+
+    assert api.campaigns_preview("c", write_files=False, list_name="friends") == first
+    assert api.campaigns_preview("c", write_files=False, list_name="book")["html"] != second["html"]
+    after = api.sends_plan("c", lists=lists)
+    assert after["can_send"], after["blockers"]
+    assert after["fingerprint"] != before["fingerprint"]
+    with pytest.raises(MailerlmError, match="changed since you reviewed"):
+        api.sends_start("c", before["fingerprint"], lists=lists)
+    assert world.sent == []
 
 
 def test_an_unknown_list_at_send_time_names_the_fix(world):

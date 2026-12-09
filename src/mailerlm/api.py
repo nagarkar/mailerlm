@@ -1479,7 +1479,11 @@ def _prepare(connection: sqlite3.Connection, name: str, lists: list[str] | None 
                     ]
                     for r in reach.recipients
                 ],
-                "images": [hashlib.sha256(i.data).hexdigest() for i in email.images],
+                "images": [
+                    hashlib.sha256(i.data).hexdigest()
+                    for e in renders.values() or [email]
+                    for i in e.images
+                ],
             },
             sort_keys=True,
         ).encode()
