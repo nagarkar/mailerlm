@@ -346,19 +346,20 @@ def history(connection: sqlite3.Connection, contact_id: int) -> list[dict]:
 
 def lists_summary(connection: sqlite3.Connection) -> list[dict]:
     rows = connection.execute(
-        "SELECT l.name, l.sender_name, l.sender_address, l.is_test, l.show_footer, "
+        "SELECT l.id, l.name, l.sender_name, l.sender_address, l.is_test, l.show_footer, "
         "(SELECT COUNT(*) FROM membership m WHERE m.list_id = l.id) FROM mailing_list l "
         "ORDER BY l.name"
     ).fetchall()
+    if not rows:
+        return []
+    status_counts: dict[int, dict[str, int]] = {}
+    for identifier, status, count in connection.execute(
+        "SELECT list_id, status, COUNT(*) FROM membership GROUP BY list_id, status ORDER BY status"
+    ):
+        status_counts.setdefault(identifier, {})[status] = count
     out = []
-    for name, sender_name, sender_address, is_test, show_footer, members in rows:
-        by_status = dict(
-            connection.execute(
-                "SELECT m.status, COUNT(*) FROM membership m JOIN mailing_list l ON l.id = m.list_id "
-                "WHERE l.name = ? GROUP BY m.status",
-                (name,),
-            )
-        )
+    for identifier, name, sender_name, sender_address, is_test, show_footer, members in rows:
+        by_status = status_counts.get(identifier, {})
         out.append(
             {
                 "name": name,
