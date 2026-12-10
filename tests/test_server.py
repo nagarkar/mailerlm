@@ -103,6 +103,19 @@ def test_the_write_check_rejects_a_bad_request(running):
     assert request(running, "OPTIONS", "/api/mailerlm")[0] != 200
 
 
+@pytest.mark.parametrize("body", [b"null", b"[]", b'"text"', b"42", b"true"])
+def test_non_object_json_bodies_return_the_existing_error(running, body):
+    status, data = request(
+        running,
+        "POST",
+        "/api/mailerlm",
+        body,
+        {"Content-Type": "application/json", "X-Mailerlm": "1"},
+    )
+    assert status == 400
+    assert json.loads(data) == {"error": "the body must be a JSON object"}
+
+
 def test_a_call_returns_a_result_a_bad_call_400_a_missing_thing_404(running):
     status, body = post(running, {"method": "overview"})
     assert status == 200 and body["result"]["contacts"] == 0

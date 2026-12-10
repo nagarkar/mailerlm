@@ -146,6 +146,14 @@ def call(method: object, params: object) -> object:
         raise ValueError(f"bad parameters for {method}") from error
 
 
+def _parse_api_body(data: bytes) -> dict:
+    """Decode an API request body and require a JSON object."""
+    body = json.loads(data)
+    if not isinstance(body, dict):
+        raise ValueError("the body must be a JSON object")
+    return body
+
+
 def make_server(host: str, port: int, started_at: str) -> ThreadingHTTPServer:
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError(f"the server binds the loopback address only, not {host!r}")
@@ -247,9 +255,7 @@ def make_server(host: str, port: int, started_at: str) -> ThreadingHTTPServer:
             if length is None:
                 return
             try:
-                body = json.loads(self.rfile.read(length))
-                if not isinstance(body, dict):
-                    raise ValueError("the body must be a JSON object")
+                body = _parse_api_body(self.rfile.read(length))
             except (ValueError, UnicodeDecodeError) as error:
                 self._json(400, {"error": str(error)})
                 return
