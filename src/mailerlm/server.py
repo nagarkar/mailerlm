@@ -209,11 +209,11 @@ def make_server(host: str, port: int, started_at: str) -> ThreadingHTTPServer:
             elif path.startswith("/static/") and path[8:] in _STATIC:
                 self._send(200, (WEB_DIRECTORY / path[8:]).read_bytes(), _STATIC[path[8:]])
             elif (match := _IMAGE_PATH.match(path)) and match[1] == "image":
-                found = api.campaigns_image_data(unquote(match[2]), unquote(match[3]))
-                if found is None:
-                    self._json(404, {"error": "not found"})
-                else:
-                    self._send(200, found[0], found[1])
+                self._answer(
+                    lambda: api.campaigns_image_data(unquote(match[2]), unquote(match[3])),
+                    locked=False,
+                    image=True,
+                )
             else:
                 self._json(404, {"error": "not found"})
 
@@ -258,7 +258,7 @@ def make_server(host: str, port: int, started_at: str) -> ThreadingHTTPServer:
                 locked=not isinstance(body.get("method"), str) or body["method"] not in UNLOCKED,
             )
 
-        def _answer(self, work, locked: bool = True) -> None:
+        def _answer(self, work, locked: bool = True, image: bool = False) -> None:
             try:
                 if locked:
                     with write_lock:
@@ -272,7 +272,13 @@ def make_server(host: str, port: int, started_at: str) -> ThreadingHTTPServer:
             except Exception as error:  # noqa: BLE001 - the type alone is answered
                 self._json(500, {"error": type(error).__name__})
             else:
-                self._json(200, {"result": result})
+                if image:
+                    if result is None:
+                        self._json(404, {"error": "not found"})
+                    else:
+                        self._send(200, result[0], result[1])
+                else:
+                    self._json(200, {"result": result})
 
     class Server(ThreadingHTTPServer):
         request_queue_size = 64

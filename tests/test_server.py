@@ -146,6 +146,26 @@ def test_every_listed_method_is_a_typed_api_function():
         assert callable(getattr(api, name)), name
 
 
+@pytest.mark.parametrize("damaged", [False, True])
+def test_image_lookup_database_failures_return_json_errors(running, tmp_path, damaged):
+    assert request(running, "GET", "/image/c/pic.png")[0] == 404
+    database = api.paths.database_path(tmp_path / "ws")
+    if damaged:
+        database.write_bytes(b"not a SQLite database\n" * 10)
+    else:
+        database.unlink()
+
+    status, data = request(running, "GET", "/image/c/pic.png")
+    body = json.loads(data)
+    if damaged:
+        assert status == 500
+        assert body == {"error": "DatabaseError"}
+    else:
+        assert status == 400
+        assert "mailerlm setup" in body["error"]
+    assert request(running, "GET", "/health")[0] == 200
+
+
 def test_an_image_is_uploaded_and_served_and_a_bad_upload_is_rejected(running):
     import io
 
