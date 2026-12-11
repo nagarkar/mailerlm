@@ -39,6 +39,38 @@ def test_list_commands_keep_their_arguments_and_api_targets():
             assert parsed["dry_run"] is False
 
 
+def test_campaign_commands_keep_their_arguments_and_api_targets():
+    parser = cli.build_parser()
+    for verb, arguments, target, expected in [
+        ("new", ["news"], "campaigns_create", {"starter": "update", "dry_run": False}),
+        (
+            "new",
+            ["news", "--starter", "launch", "--dry-run"],
+            "campaigns_create",
+            {"starter": "launch", "dry_run": True},
+        ),
+        ("list", [], "campaigns_list", {}),
+        ("check", ["news"], "campaigns_check", {}),
+        (
+            "preview",
+            ["news"],
+            "campaigns_preview",
+            {"first_name": "Friend", "preferred_name": None, "list_name": None},
+        ),
+        (
+            "preview",
+            ["news", "--first-name", "Ada", "--preferred-name", "Countess", "--list", "friends"],
+            "campaigns_preview",
+            {"first_name": "Ada", "preferred_name": "Countess", "list_name": "friends"},
+        ),
+    ]:
+        parsed = vars(parser.parse_args(["campaigns", verb, *arguments]))
+        assert parsed["api"] == target
+        assert {key: parsed[key] for key in expected} == expected
+        if verb != "list":
+            assert parsed["name"] == "news"
+
+
 def test_every_leaf_has_a_description_and_an_example():
     for leaf in leaf_parsers(cli.build_parser()):
         assert leaf.description and "example:" in (leaf.epilog or ""), leaf.prog
