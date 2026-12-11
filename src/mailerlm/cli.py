@@ -132,6 +132,63 @@ def _register_list_commands(sub) -> None:
     )
 
 
+def _register_campaign_commands(sub) -> None:
+    campaigns = sub.add_parser("campaigns", help="campaigns: new, list, check, preview")
+    campaign_verbs = campaigns.add_subparsers(dest="subcommand", required=True)
+    new = campaign_verbs.add_parser("new", help="create a campaign from a starter")
+    new.add_argument("name")
+    new.add_argument(
+        "--starter", default="update", help="confirmation, update, early-access or launch"
+    )
+    _mutating(new)
+    new.set_defaults(api="campaigns_create")
+    clikit.describe(
+        new,
+        "Create a campaign in the database from a starter (edit it in the web app). Never overwrites an existing campaign.",
+        "mailerlm campaigns new october-update --starter update",
+    )
+    listing = campaign_verbs.add_parser("list", help="campaign files and starters")
+    listing.set_defaults(api="campaigns_list")
+    clikit.describe(
+        listing,
+        "List your campaigns and the starters you can create one from.",
+        "mailerlm campaigns list",
+    )
+    check = campaign_verbs.add_parser(
+        "check", help="render a campaign and count who it would reach"
+    )
+    check.add_argument("name")
+    check.set_defaults(api="campaigns_check")
+    clikit.describe(
+        check,
+        "Render the campaign, check its images against the size budget and count who it would reach. Sends nothing.",
+        "mailerlm campaigns check october-update",
+    )
+    preview = campaign_verbs.add_parser(
+        "preview", help="write HTML and text previews to open in a browser"
+    )
+    preview.add_argument("name")
+    preview.add_argument(
+        "--first-name", dest="first_name", default="Friend", help="name used for {{ first_name }}"
+    )
+    preview.add_argument(
+        "--preferred-name",
+        dest="preferred_name",
+        help="name used for {{ preferred_name }} (default: the --first-name value)",
+    )
+    preview.add_argument(
+        "--list",
+        dest="list_name",
+        help="render it as a reader of this list gets it (default: the campaign's first list)",
+    )
+    preview.set_defaults(api="campaigns_preview")
+    clikit.describe(
+        preview,
+        "Write previews/<name>.html and .txt in the workspace with images inline, to open in a browser.",
+        "mailerlm campaigns preview october-update",
+    )
+
+
 def build_parser() -> clikit.Parser:
     parser = clikit.Parser(prog="mailerlm")
     sub = parser.add_subparsers(dest="command")
@@ -316,60 +373,7 @@ def build_parser() -> clikit.Parser:
         "mailerlm contacts do-not-mail ada@example.com",
     )
 
-    campaigns = sub.add_parser("campaigns", help="campaigns: new, list, check, preview")
-    campaign_verbs = campaigns.add_subparsers(dest="subcommand", required=True)
-    new = campaign_verbs.add_parser("new", help="create a campaign from a starter")
-    new.add_argument("name")
-    new.add_argument(
-        "--starter", default="update", help="confirmation, update, early-access or launch"
-    )
-    _mutating(new)
-    new.set_defaults(api="campaigns_create")
-    clikit.describe(
-        new,
-        "Create a campaign in the database from a starter (edit it in the web app). Never overwrites an existing campaign.",
-        "mailerlm campaigns new october-update --starter update",
-    )
-    listing = campaign_verbs.add_parser("list", help="campaign files and starters")
-    listing.set_defaults(api="campaigns_list")
-    clikit.describe(
-        listing,
-        "List your campaigns and the starters you can create one from.",
-        "mailerlm campaigns list",
-    )
-    check = campaign_verbs.add_parser(
-        "check", help="render a campaign and count who it would reach"
-    )
-    check.add_argument("name")
-    check.set_defaults(api="campaigns_check")
-    clikit.describe(
-        check,
-        "Render the campaign, check its images against the size budget and count who it would reach. Sends nothing.",
-        "mailerlm campaigns check october-update",
-    )
-    preview = campaign_verbs.add_parser(
-        "preview", help="write HTML and text previews to open in a browser"
-    )
-    preview.add_argument("name")
-    preview.add_argument(
-        "--first-name", dest="first_name", default="Friend", help="name used for {{ first_name }}"
-    )
-    preview.add_argument(
-        "--preferred-name",
-        dest="preferred_name",
-        help="name used for {{ preferred_name }} (default: the --first-name value)",
-    )
-    preview.add_argument(
-        "--list",
-        dest="list_name",
-        help="render it as a reader of this list gets it (default: the campaign's first list)",
-    )
-    preview.set_defaults(api="campaigns_preview")
-    clikit.describe(
-        preview,
-        "Write previews/<name>.html and .txt in the workspace with images inline, to open in a browser.",
-        "mailerlm campaigns preview october-update",
-    )
+    _register_campaign_commands(sub)
 
     sends = sub.add_parser("sends", help="send campaigns and follow what happened to them")
     send_verbs = sends.add_subparsers(dest="subcommand", required=True)
