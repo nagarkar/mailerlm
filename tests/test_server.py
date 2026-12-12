@@ -103,6 +103,28 @@ def test_the_write_check_rejects_a_bad_request(running):
     assert request(running, "OPTIONS", "/api/mailerlm")[0] != 200
 
 
+@pytest.mark.parametrize(
+    "method,path,content_type,length,code,error",
+    [
+        ("POST", "/api/mailerlm", "application/json", "bad", 400, "Content-Length is required"),
+        ("POST", "/api/mailerlm", "application/json", "-1", 400, "Content-Length is required"),
+        ("POST", "/api/mailerlm", "application/json", "65537", 413, "the body is over 64 KB"),
+        ("PUT", "/upload/c/pic.png", "image/png", "8388609", 413, "the body is over 8192 KB"),
+    ],
+)
+def test_write_length_checks_preserve_error_responses(
+    running, method, path, content_type, length, code, error
+):
+    headers = {
+        "Content-Type": content_type,
+        "Content-Length": length,
+        "X-Mailerlm": "1",
+    }
+    status, data = request(running, method, path, b"", headers)
+    assert status == code
+    assert json.loads(data) == {"error": error}
+
+
 def test_a_call_returns_a_result_a_bad_call_400_a_missing_thing_404(running):
     status, body = post(running, {"method": "overview"})
     assert status == 200 and body["result"]["contacts"] == 0
