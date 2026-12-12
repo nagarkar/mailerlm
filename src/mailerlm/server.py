@@ -146,55 +146,59 @@ def call(method: object, params: object) -> object:
         raise ValueError(f"bad parameters for {method}") from error
 
 
+class _CheckedRequestHandler(BaseHTTPRequestHandler):
+    """HTTP responses and shared host and write checks for the route handler."""
+
+    def _send(self, code: int, body: bytes, content_type: str) -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, code: int, payload: object) -> None:
+        self._send(code, json.dumps(payload).encode("utf-8"), "application/json")
+
+    def _this_machine(self) -> bool:
+        if host_is_this_machine(self.headers.get("Host", "")):
+            return True
+        self._json(421, {"error": "this server answers requests for this machine only"})
+        return False
+
+    def _write_check(self, content_type_ok: bool, limit: int) -> int | None:
+        """The one write check; returns the body length, or None after answering an error."""
+        if not content_type_ok:
+            self._json(415, {"error": "unsupported Content-Type"})
+        elif self.headers.get(f"X-{APP.capitalize()}") is None:
+            self._json(403, {"error": f"the X-{APP.capitalize()} header is missing"})
+        elif (origin := self.headers.get("Origin")) is not None and origin.split("://", 1)[
+            -1
+        ] != self.headers.get("Host"):
+            self._json(403, {"error": "Origin does not match Host"})
+        else:
+            try:
+                length = int(self.headers.get("Content-Length", "-1"))
+            except ValueError:
+                length = -1
+            if length < 0:
+                self._json(400, {"error": "Content-Length is required"})
+            elif length > limit:
+                self._json(413, {"error": f"the body is over {limit // 1024} KB"})
+            else:
+                return length
+        return None
+
+
 def make_server(host: str, port: int, started_at: str) -> ThreadingHTTPServer:
     if host not in {"127.0.0.1", "::1", "localhost"}:
         raise ValueError(f"the server binds the loopback address only, not {host!r}")
 
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(_CheckedRequestHandler):
         server_version = "mailerlm"
 
         def log_message(self, format: str, *args: object) -> None:  # noqa: A002
             pass  # no request line (it could carry a path) is written anywhere
-
-        def _send(self, code: int, body: bytes, content_type: str) -> None:
-            self.send_response(code)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
-
-        def _json(self, code: int, payload: object) -> None:
-            self._send(code, json.dumps(payload).encode("utf-8"), "application/json")
-
-        def _this_machine(self) -> bool:
-            if host_is_this_machine(self.headers.get("Host", "")):
-                return True
-            self._json(421, {"error": "this server answers requests for this machine only"})
-            return False
-
-        def _write_check(self, content_type_ok: bool, limit: int) -> int | None:
-            """The one write check; returns the body length, or None after answering an error."""
-            if not content_type_ok:
-                self._json(415, {"error": "unsupported Content-Type"})
-            elif self.headers.get(f"X-{APP.capitalize()}") is None:
-                self._json(403, {"error": f"the X-{APP.capitalize()} header is missing"})
-            elif (origin := self.headers.get("Origin")) is not None and origin.split("://", 1)[
-                -1
-            ] != self.headers.get("Host"):
-                self._json(403, {"error": "Origin does not match Host"})
-            else:
-                try:
-                    length = int(self.headers.get("Content-Length", "-1"))
-                except ValueError:
-                    length = -1
-                if length < 0:
-                    self._json(400, {"error": "Content-Length is required"})
-                elif length > limit:
-                    self._json(413, {"error": f"the body is over {limit // 1024} KB"})
-                else:
-                    return length
-            return None
 
         def do_GET(self) -> None:  # noqa: N802
             if not self._this_machine():
