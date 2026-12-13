@@ -120,6 +120,10 @@ def all_for(connection: sqlite3.Connection, campaign_name: str) -> list[dict]:
 
 
 def get(connection: sqlite3.Connection, campaign_name: str, contact_id: int) -> dict:
+    """Return the named campaign's draft for `contact_id`, including contact details and edit status.
+
+    Raise `CampaignsError` if no draft exists for that campaign and contact.
+    """
     campaign_id = _campaign_id(connection, campaign_name)
     row = connection.execute(
         "SELECT d.contact_id, c.name, c.preferred_name, c.email, d.subject, d.body, d.made_subject, "
