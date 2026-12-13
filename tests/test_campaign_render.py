@@ -86,6 +86,26 @@ def test_the_email_has_a_table_an_inline_image_a_footer_and_no_raw_html():
     assert result.unsubscribe_mailto == "mailto:ann+book@example.com?subject=unsubscribe"
 
 
+@pytest.mark.parametrize(
+    "body, expected",
+    [
+        ("Text **bold** and `code`.\nNext  \nLast.", "Text bold and code.\nNext\nLast."),
+        ("![cover](cover.png) ![](cover.png)", "[cover] [image]"),
+        (
+            "| [A](https://example.com/a) | B |\n|---|---|\n| `one` | *two* |",
+            "A (https://example.com/a) | B\none | two",
+        ),
+        (
+            "[first\nsecond](https://example.com/x)",
+            "first\nsecond (https://example.com/x)",
+        ),
+    ],
+)
+def test_plain_text_preserves_inline_content(body, expected):
+    result = email(body, frame_text="{{ body_text }}")
+    assert result.text == expected
+
+
 @pytest.mark.parametrize("first_url", ["https://example.com/news", "https://example.com"])
 def test_plain_text_keeps_each_links_destination(first_url):
     result = email(

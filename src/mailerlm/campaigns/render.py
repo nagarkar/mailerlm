@@ -70,6 +70,24 @@ def _markdown() -> MarkdownIt:
     return MarkdownIt("commonmark", {"html": False, "linkify": False}).enable("table")
 
 
+def _inline_text(token: Token, buffer: str, link_stack: list[tuple[str, int]]) -> str:
+    """Append inline content, retaining link positions in the current text buffer."""
+    for child in token.children or []:
+        if child.type == "text" or child.type == "code_inline":
+            buffer += child.content
+        elif child.type in ("softbreak", "hardbreak"):
+            buffer += "\n"
+        elif child.type == "link_open":
+            link_stack.append((str(child.attrGet("href") or ""), len(buffer)))
+        elif child.type == "link_close":
+            href, start = link_stack.pop()
+            if href and href not in buffer[start:].rsplit("\n", 1)[-1]:
+                buffer += f" ({href})"
+        elif child.type == "image":
+            buffer += f"[{child.content}]" if child.content else "[image]"
+    return buffer
+
+
 def _text_of(tokens: list[Token]) -> str:
     """Plain text of a token stream: paragraphs, lists, quotes and tables, links as text (url)."""
     lines: list[str] = []
@@ -81,19 +99,7 @@ def _text_of(tokens: list[Token]) -> str:
     for token in tokens:
         kind = token.type
         if kind == "inline":
-            for child in token.children or []:
-                if child.type == "text" or child.type == "code_inline":
-                    buffer += child.content
-                elif child.type in ("softbreak", "hardbreak"):
-                    buffer += "\n"
-                elif child.type == "link_open":
-                    link_stack.append((str(child.attrGet("href") or ""), len(buffer)))
-                elif child.type == "link_close":
-                    href, start = link_stack.pop()
-                    if href and href not in buffer[start:].rsplit("\n", 1)[-1]:
-                        buffer += f" ({href})"
-                elif child.type == "image":
-                    buffer += f"[{child.content}]" if child.content else "[image]"
+            buffer = _inline_text(token, buffer, link_stack)
         elif kind in ("ordered_list_open", "bullet_list_open"):
             start = token.attrGet("start")
             list_stack.append(
