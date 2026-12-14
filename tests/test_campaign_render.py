@@ -204,6 +204,28 @@ def test_missing_alt_text_warns():
     assert any("alt text" in w for w in email("![](cover.png)").warnings)
 
 
+def test_inline_images_preserve_occurrence_order_and_warning_order():
+    source = png()
+    result = email(
+        "![second](b.png) ![](a.png) ![again](b.png)",
+        resolve_image={"a.png": source, "b.png": source}.get,
+        variables={"book_title": ""},
+        frame_text="{{ body_text }}",
+    )
+
+    assert [(image.content_id, image.filename) for image in result.images] == [
+        ("image1", "image1.png"),
+        ("image2", "image2.png"),
+    ]
+    assert result.html.count('src="cid:image1"') == 2
+    assert result.html.count('src="cid:image2"') == 1
+    assert result.html.index('src="cid:image1"') < result.html.index('src="cid:image2"')
+    assert result.html.rindex('src="cid:image1"') > result.html.index('src="cid:image2"')
+    assert result.html.count('width="600" height="300"') == 3
+    assert result.text == "[second] [image] [again]"
+    assert result.warnings == ("the value 'book_title' is empty", "image 'a.png' has no alt text")
+
+
 def test_reusing_an_animated_image_does_not_reduce_its_attachment_budget():
     frames = [Image.new("RGB", (50, 50), color).convert("P") for color in ("red", "blue")]
     buffer = io.BytesIO()
