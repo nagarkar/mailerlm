@@ -243,6 +243,52 @@ def fill(
         ) from error
 
 
+def _prepare_inline_images(
+    tokens: list[Token],
+    resolve_image: Callable[[str], bytes | None],
+    image_budget_bytes: int,
+    warnings: list[str],
+) -> list[InlineImage]:
+    """Prepare attachments, update image tokens in place and append image warnings."""
+    sources: list[tuple[Token, str]] = []
+    for token in tokens:
+        for child in token.children or []:
+            if child.type == "image":
+                name = str(child.attrGet("src") or "")
+                if "://" in name or name.startswith("data:"):
+                    raise RenderError(
+                        f"image '{name[:40]}' is a web address; upload the picture to this campaign instead"
+                    )
+                if resolve_image(name) is None:
+                    raise RenderError(f"image '{name}' is not uploaded to this campaign")
+                if not child.content.strip():
+                    warnings.append(f"image '{name}' has no alt text")
+                sources.append((child, name))
+    per_image_budget = image_budget_bytes // max(len({name for _, name in sources}), 1)
+    seen: dict[str, tuple[str, images.PreparedImage]] = {}
+    inline_images: list[InlineImage] = []
+    for child, name in sources:
+        if name not in seen:
+            data = resolve_image(name) or b""
+            try:
+                prepared = images.prepare_cached(data, per_image_budget)
+            except images.ImageTooLarge as error:
+                raise RenderError(f"image '{name}': {error}") from error
+            content_id = f"image{len(seen) + 1}"
+            seen[name] = (content_id, prepared)
+            inline_images.append(
+                InlineImage(
+                    content_id, f"{content_id}.{prepared.extension}", prepared.mime, prepared.data
+                )
+            )
+        content_id, prepared = seen[name]
+        child.attrSet("src", f"cid:{content_id}")
+        child.attrSet("width", str(prepared.display_width))
+        child.attrSet("height", str(prepared.display_height))
+        child.attrSet("style", "max-width:100%;height:auto;display:block;margin:0 0 16px;")
+    return inline_images
+
+
 def render(
     subject: str,
     body: str,
@@ -286,42 +332,7 @@ def render(
         subject = audience.test_subject(subject)
     markdown = _markdown()
     tokens = markdown.parse(body)
-    sources: list[tuple[Token, str]] = []
-    for token in tokens:
-        for child in token.children or []:
-            if child.type == "image":
-                name = str(child.attrGet("src") or "")
-                if "://" in name or name.startswith("data:"):
-                    raise RenderError(
-                        f"image '{name[:40]}' is a web address; upload the picture to this campaign instead"
-                    )
-                if resolve_image(name) is None:
-                    raise RenderError(f"image '{name}' is not uploaded to this campaign")
-                if not child.content.strip():
-                    warnings.append(f"image '{name}' has no alt text")
-                sources.append((child, name))
-    per_image_budget = image_budget_bytes // max(len({name for _, name in sources}), 1)
-    seen: dict[str, tuple[str, images.PreparedImage]] = {}
-    inline_images: list[InlineImage] = []
-    for child, name in sources:
-        if name not in seen:
-            data = resolve_image(name) or b""
-            try:
-                prepared = images.prepare_cached(data, per_image_budget)
-            except images.ImageTooLarge as error:
-                raise RenderError(f"image '{name}': {error}") from error
-            content_id = f"image{len(seen) + 1}"
-            seen[name] = (content_id, prepared)
-            inline_images.append(
-                InlineImage(
-                    content_id, f"{content_id}.{prepared.extension}", prepared.mime, prepared.data
-                )
-            )
-        content_id, prepared = seen[name]
-        child.attrSet("src", f"cid:{content_id}")
-        child.attrSet("width", str(prepared.display_width))
-        child.attrSet("height", str(prepared.display_height))
-        child.attrSet("style", "max-width:100%;height:auto;display:block;margin:0 0 16px;")
+    inline_images = _prepare_inline_images(tokens, resolve_image, image_budget_bytes, warnings)
     _style_tokens(tokens)
     body_html = markdown.renderer.render(tokens, markdown.options, {})
     body_text = _text_of(tokens)
