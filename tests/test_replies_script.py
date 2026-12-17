@@ -75,7 +75,7 @@ def test_both_failing_is_still_one_alert_naming_both(stubs):
 
 def test_a_killed_run_says_the_run_itself_failed(stubs):
     env, marks, tmp = stubs
-    stub(tmp / "mailerlm", "sleep 30\n")
+    stub(tmp / "mailerlm", f'echo ready > "{marks}/ready"\nsleep 30\n')
     process = subprocess.Popen(
         [str(SCRIPT)],
         env=env,
@@ -83,8 +83,19 @@ def test_a_killed_run_says_the_run_itself_failed(stubs):
         stderr=subprocess.PIPE,
         start_new_session=True,
     )
-    time.sleep(1.5)
-    os.killpg(process.pid, signal.SIGTERM)  # launchd stops a job's whole process group
-    process.wait(timeout=20)
-    time.sleep(0.5)
-    assert "the run itself" in (marks / "alerts").read_text()
+    try:
+        deadline = time.monotonic() + 5
+        while not (marks / "ready").exists():
+            assert process.poll() is None, "the job exited before the stub became ready"
+            assert time.monotonic() < deadline, "the stub did not become ready"
+            time.sleep(0.01)
+        os.killpg(process.pid, signal.SIGTERM)  # launchd stops a job's whole process group
+        process.wait(timeout=20)
+        deadline = time.monotonic() + 0.5
+        while not (marks / "alerts").exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert "the run itself" in (marks / "alerts").read_text()
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait(timeout=20)
