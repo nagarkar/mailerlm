@@ -12,6 +12,8 @@ class SenderError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class InlinePicture:
+    """An outgoing message's inline picture, with its content ID, filename, MIME type and bytes."""
+
     content_id: str
     filename: str
     mime: str
