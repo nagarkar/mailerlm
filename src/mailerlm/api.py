@@ -149,6 +149,29 @@ def _newest_source_commit() -> datetime | None:
         return None
 
 
+def _scheduled_reply_check() -> Board:
+    """Report whether the scheduled reply launch agent is loaded."""
+    import subprocess as _subprocess
+
+    try:
+        loaded = (
+            "com.nagarkar.mailerlm.replies"
+            in _subprocess.run(
+                ["launchctl", "list"], capture_output=True, text=True, timeout=5
+            ).stdout
+        )
+    except (OSError, _subprocess.SubprocessError):
+        loaded = False
+    return _check(
+        "scheduled reply check",
+        "ok" if loaded else "missing",
+        "the launch agent is loaded" if loaded else "no launch agent runs the reply check",
+        ""
+        if loaded
+        else "Install it: see the header of scripts/com.nagarkar.mailerlm.replies.plist",
+    )
+
+
 def doctor(
     config_file: Path | None = None,
     web_app_health: Callable[[], dict | None] = _web_app_health,
@@ -263,27 +286,7 @@ def doctor(
             checks.append(_check("web app", "fail", "server is older than HEAD", f"Run: {restart}"))
         else:
             checks.append(_check("web app", "ok", f"running since {health['started_at']}"))
-    import subprocess as _subprocess
-
-    try:
-        loaded = (
-            "com.nagarkar.mailerlm.replies"
-            in _subprocess.run(
-                ["launchctl", "list"], capture_output=True, text=True, timeout=5
-            ).stdout
-        )
-    except (OSError, _subprocess.SubprocessError):
-        loaded = False
-    checks.append(
-        _check(
-            "scheduled reply check",
-            "ok" if loaded else "missing",
-            "the launch agent is loaded" if loaded else "no launch agent runs the reply check",
-            ""
-            if loaded
-            else "Install it: see the header of scripts/com.nagarkar.mailerlm.replies.plist",
-        )
-    )
+    checks.append(_scheduled_reply_check())
     ok = all(c["state"] == "ok" for c in checks if c["required"])
     return {
         "ok": ok,
