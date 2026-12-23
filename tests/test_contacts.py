@@ -2,7 +2,7 @@
 
 import pytest
 
-from mailerlm import api
+from mailerlm import api, cli
 from mailerlm.errors import MailerlmError
 
 
@@ -57,6 +57,19 @@ def test_find_masks_addresses_unless_asked(workspace):
     api.contacts_add(email="ada@example.com")
     assert api.contacts_find()["contacts"][0]["email"] == "a***@e***.com"
     assert api.contacts_find(show_full_addresses=True)["contacts"][0]["email"] == "ada@example.com"
+
+
+def test_cli_shows_linkedin_addresses_only_when_requested(workspace, capsys):
+    url = "https://www.linkedin.com/in/someone"
+    api.contacts_add(linkedin_url=url)
+
+    assert cli.main(["contacts", "find"]) == 0
+    masked = capsys.readouterr().out
+    assert url not in masked
+    assert " linkedin" in masked
+
+    assert cli.main(["contacts", "find", "--show-full-addresses"]) == 0
+    assert url in capsys.readouterr().out
 
 
 def test_tags_joins_leaves_and_the_global_block(workspace):

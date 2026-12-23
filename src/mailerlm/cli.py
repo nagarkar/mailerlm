@@ -573,6 +573,8 @@ def format_board(board: dict, as_json: bool) -> str:
             for row in value:
                 flag = " DO-NOT-MAIL" if row["do_not_mail"] else ""
                 linkedin = " linkedin" if row["linkedin_url"] else ""
+                if row["linkedin_url"] and row["linkedin_url"] != "(linkedin)":
+                    linkedin += f"={row['linkedin_url']}"
                 how = f" confirmed={row['confirmed']}" if row.get("confirmed") else ""
                 called = (
                     f" (preferred {row['preferred_name']!r})" if row.get("preferred_name") else ""
