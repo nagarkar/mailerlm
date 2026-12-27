@@ -40,6 +40,8 @@ class DeliveryEvent:
 
 
 class MailSender(Protocol):
+    """Interface for named senders that send messages and retrieve their latest delivery events."""
+
     name: str
 
     def send(self, message: OutgoingMessage) -> str:
