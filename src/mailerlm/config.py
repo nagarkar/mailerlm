@@ -52,13 +52,8 @@ class Settings:
         return self.values[section][key]
 
 
-def load(path: Path) -> Settings:
-    raw: dict[str, Any] = {}
-    if path.exists():
-        try:
-            raw = tomllib.loads(path.read_text())
-        except tomllib.TOMLDecodeError as error:
-            raise MailerlmError(f"{path.name} is not valid TOML: {error}. Fix the file") from error
+def _merge_sections(raw: dict[str, Any], path: Path) -> dict[str, dict[str, Any]]:
+    """Merge supplied sections with defaults, rejecting unknown names and wrong types."""
     merged = {section: dict(keys) for section, keys in DEFAULTS.items()}
     known = {**DEFAULTS, **OPTIONAL_SECTIONS}
     for section, keys in raw.items():
@@ -77,6 +72,17 @@ def load(path: Path) -> Settings:
             if type(value) is not expected:
                 raise MailerlmError(f"{section}.{key} must be {expected.__name__}")
             merged[section][key] = value
+    return merged
+
+
+def load(path: Path) -> Settings:
+    raw: dict[str, Any] = {}
+    if path.exists():
+        try:
+            raw = tomllib.loads(path.read_text())
+        except tomllib.TOMLDecodeError as error:
+            raise MailerlmError(f"{path.name} is not valid TOML: {error}. Fix the file") from error
+    merged = _merge_sections(raw, path)
     editor = merged.get("template_editor")
     if editor is not None:
         if not editor["model"] or "/" not in editor["model"]:
