@@ -1563,6 +1563,7 @@ def sends_plan(name: str, lists: list[str] | None = None) -> Board:
                 f"drafts (mailerlm drafts list {name}, or the Drafts page) or delete those drafts first"
             )
         chosen = " ".join(f"--list {json.dumps(n) if ' ' in n else n}" for n in plan["lists"])
+        campaign_arg = json.dumps(name) if " " in name else name
         return {
             "campaign": name,
             "kind": plan["campaign"]["kind"],
@@ -1580,7 +1581,7 @@ def sends_plan(name: str, lists: list[str] | None = None) -> Board:
             "problems": plan["problems"],
             "blockers": blockers,
             "can_send": not blockers,
-            "next": f"Run: mailerlm sends start {name} {chosen} --fingerprint {plan['fingerprint']}"
+            "next": f"Run: mailerlm sends start {campaign_arg} {chosen} --fingerprint {plan['fingerprint']}"
             if not blockers
             else "Fix the blockers above, then plan again",
         }
