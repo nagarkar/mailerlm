@@ -90,6 +90,17 @@ def test_every_leaf_resolves_to_an_api_function_or_a_surface_verb():
         assert name in surface or callable(getattr(api, name)), leaf.prog
 
 
+def test_import_source_read_errors_return_one_with_an_actionable_message(tmp_path, capsys):
+    for source in (tmp_path / "missing.csv", tmp_path):
+        assert cli.main(["contacts", "import", str(source)]) == 1
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert "error: cannot read import source" in captured.err
+        assert str(source) in captured.err
+        assert "mailerlm help contacts import" in captured.err
+        assert "Traceback" not in captured.err
+
+
 def test_a_usage_error_exits_one(capsys):
     assert cli.main(["setup", "--nope"]) == 1
 

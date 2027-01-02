@@ -489,7 +489,13 @@ def contacts_import(
     """Import pasted text or a CSV from a file (`-` reads standard input)."""
 
     def work() -> Board:
-        text = sys.stdin.read() if source == "-" else Path(source).expanduser().read_text()
+        try:
+            text = sys.stdin.read() if source == "-" else Path(source).expanduser().read_text()
+        except OSError as error:
+            raise MailerlmError(
+                f"cannot read import source {source!r}: {error.strerror}. "
+                "Check the source path and read permissions. Run: mailerlm help contacts import"
+            ) from error
         return contacts_import_text(text, list_name, tags, dry_run, confirm_reason)
 
     return _guard(work)
