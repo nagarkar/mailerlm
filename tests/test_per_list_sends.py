@@ -3,6 +3,7 @@ of the list its reader is reached through (footer, "Testing: ", sender); a perso
 through two chosen lists stops the send until the owner fixes the lists."""
 
 import io
+import shlex
 import sqlite3
 
 import pytest
@@ -154,6 +155,23 @@ def test_the_plan_breaks_the_audience_down_per_list(world):
     assert rows["book"]["recipients"] == 1 and rows["book"]["footer"] == "shown"
     assert rows["book"]["from"] == "Ann <ann@mail.example.com>"
     assert plan["recipients"] == 3
+
+
+def test_a_suggested_send_command_preserves_a_campaign_name_with_spaces(world):
+    name = "January update"
+    api.campaigns_duplicate("c", name)
+    plan = api.sends_plan(name, lists=["book", "friends"])
+    assert plan["can_send"], plan["blockers"]
+
+    command = shlex.split(plan["next"].removeprefix("Run: "))
+    assert command[0] == "mailerlm"
+    parsed = cli.build_parser().parse_args(command[1:])
+
+    assert parsed.api == "sends_start"
+    assert parsed.name == name
+    assert parsed.lists == ["book", "friends"]
+    assert parsed.fingerprint == plan["fingerprint"]
+    assert world.sent == []
 
 
 def test_the_owner_picks_the_lists_at_send_time(world):
